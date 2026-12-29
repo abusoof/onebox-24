@@ -1,10 +1,17 @@
 <p align="center"><img src="assets/logo-256.png" width="128" alt="logo"></p>
 
-<h1 align="center">OpenMine (One Click 24)</h1>
+<h1 align="center">OneBox 24 (beta)</h1>
 
 <p align="center"><b>Run a Minecraft Bedrock server 24/7 on your own Windows PC: completely free, and your friends join it from Xbox through the friends list.</b></p>
 
 <p align="center" dir="rtl">شغّل سيرفر ماينكرافت بيدروك 24/7 على حاسبتك، مجاناً بالكامل، وأصدقاءك يدخلون عليه من الإكس بوكس من قائمة الأصدقاء.</p>
+
+> [!IMPORTANT]
+> **OneBox 24 is in beta.** Expect bugs and changes between versions. The app backs up every world once a day, but keep your own copy of any world you care about. Found a problem? [Open an issue](../../issues).
+>
+> The app itself still shows its old name, One Click 24, until the next version. This project was first published as OpenMine.
+
+<p dir="rtl"><b>OneBox 24 نسخة تجريبية (بيتا).</b> قد تجد أخطاء وتغييرات بين الإصدارات، فاحتفظ بنسخة عندك من أي عالم يهمك.</p>
 
 ---
 
