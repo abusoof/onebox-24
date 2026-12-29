@@ -13,6 +13,8 @@
 
 <p dir="rtl"><b>OneBox 24 نسخة تجريبية (بيتا).</b> قد تجد أخطاء وتغييرات بين الإصدارات، فاحتفظ بنسخة عندك من أي عالم يهمك.</p>
 
+<p align="center"><img src="docs/worlds.png" width="860" alt="The list of worlds: one is running, one is stopped"></p>
+
 ---
 
 ## What it does
@@ -24,6 +26,16 @@
 - Adds mods, texture packs and shaders from CurseForge or from a file, and lets you choose which one wins.
 - Checks your network (normal router or CGNAT) and tells you exactly what to fix when friends cannot join.
 - One program, written in Rust. The engine that runs the servers uses no third-party libraries, and the window is drawn with [Slint](https://slint.dev). Made to run on weak PCs.
+
+## Inside the app
+
+| Mods and packs | Players |
+| --- | --- |
+| ![The mods of a world, each with a check button, settings and an on or off switch](docs/mods.png) | ![The players of a world with their roles, and a switch that lets only players on the list join](docs/players.png) |
+| **World settings** | **Backups** |
+| ![The settings of a world: name, picture, server version, Xbox account, game mode and difficulty](docs/settings.png) | ![Daily backups of a world, each with a restore button](docs/backups.png) |
+
+Player and account names in the pictures are changed.
 
 ## Download
 
