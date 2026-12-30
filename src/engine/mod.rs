@@ -865,9 +865,9 @@ impl Inner {
         match (&action, outside) {
             (WorldAction::Start | WorldAction::StartAlone | WorldAction::Restart | WorldAction::Backup | WorldAction::Clone(_) | WorldAction::Restore(_), Some(_)) => {
                 let name = lock(&self.config).worlds.iter().find(|w| w.id == id).map_or_else(|| id.to_string(), |w| w.name.clone());
-                return Err(Error::Invalid(format!("{name} is already running outside One Click 24. End it first.")));
+                return Err(Error::Invalid(format!("{name} is already running outside Onebox 24. End it first.")));
             }
-            (WorldAction::End, None) => return Err(Error::Invalid("This world's server is not running outside One Click 24.".into())),
+            (WorldAction::End, None) => return Err(Error::Invalid("This world's server is not running outside Onebox 24.".into())),
             (WorldAction::End, Some(pid)) => {
                 crate::win::proc::kill_pid(pid, &world_dir(&self.home, id).join("bedrock_server.exe"))?;
                 lock(&self.outside).remove(id);
@@ -970,7 +970,7 @@ impl Inner {
             WorldAction::StartAlone => {
                 if let Some(other) = lock(&self.outside).keys().find(|w| *w != id).cloned() {
                     let name = lock(&self.config).worlds.iter().find(|w| w.id == other).map_or(other.clone(), |w| w.name.clone());
-                    return Err(Error::Invalid(format!("{name} is running outside One Click 24. End it first.")));
+                    return Err(Error::Invalid(format!("{name} is running outside Onebox 24. End it first.")));
                 }
                 let others: Vec<Arc<WorldRunner>> = lock(&self.worlds).iter().filter(|r| r.id() != id && is_busy(&r.state())).cloned().collect();
                 for other in &others {
@@ -1541,7 +1541,7 @@ pub(crate) mod tests {
         assert_eq!(b.state("a1"), "outside");
         let reply = b.engine.handle(Request::World { id: "b2".into(), action: WorldAction::StartAlone });
         assert!(!reply.ok);
-        assert_eq!(reply.message, "World a1 is running outside One Click 24. End it first.");
+        assert_eq!(reply.message, "World a1 is running outside Onebox 24. End it first.");
         std::thread::sleep(Duration::from_millis(500));
         assert_eq!(b.state("b2"), "stopped");
         b.engine.shutdown();
@@ -1563,7 +1563,7 @@ pub(crate) mod tests {
         let (_turn, b) = bench_left(config.clone());
         let reply = b.engine.handle(Request::World { id: "a1".into(), action: WorldAction::Backup });
         assert!(!reply.ok);
-        assert_eq!(reply.message, "World a1 is already running outside One Click 24. End it first.");
+        assert_eq!(reply.message, "World a1 is already running outside Onebox 24. End it first.");
         std::thread::sleep(Duration::from_millis(1500));
         let (dir, _) = crate::server::backup::backup_dir(&b.home(), &config.worlds[0]);
         assert_eq!(crate::server::backup::newest(&dir), None, "the daily backup skips a server it does not run");
@@ -1625,7 +1625,7 @@ pub(crate) mod tests {
         assert_eq!(status_world(&b, "a1").get("pid").and_then(Json::i64), Some(4242));
         let reply = b.engine.handle(Request::World { id: "a1".into(), action: WorldAction::Start });
         assert!(!reply.ok);
-        assert_eq!(reply.message, "World a1 is already running outside One Click 24. End it first.");
+        assert_eq!(reply.message, "World a1 is already running outside Onebox 24. End it first.");
         assert!(!b.engine.handle(Request::World { id: "a1".into(), action: WorldAction::StartAlone }).ok);
         assert!(!b.engine.handle(Request::World { id: "b2".into(), action: WorldAction::End }).ok, "End is only for outside servers");
         assert!(b.notes().is_empty(), "no bot for a server the engine does not run: {:?}", b.notes());

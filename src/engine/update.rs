@@ -4,9 +4,10 @@
 use super::*;
 use crate::app::install::update_dir;
 
-/// `owner/name` of the GitHub repository the releases come from. Empty until the app is
-/// published; then the check says so instead of asking anyone.
-pub const REPO: &str = "abusoof/openmine";
+/// The number of the GitHub repository the releases come from (github.com/abusoof/onebox-24). The
+/// number stays when the repository gets another name. A name does not: GitHub answers the old one
+/// with a redirect, which `WinHttp` refuses, so an app that asks by name stops finding updates.
+const REPO_ID: u32 = 1498389973;
 /// The release file that holds `oc24.exe` and `oc24cli.exe`, and its SHA-256 next to it.
 const ASSET: &str = "oc24-windows-x64.zip";
 
@@ -29,10 +30,7 @@ struct Release {
 }
 
 fn latest(http: &dyn Http) -> Result<Release> {
-    if REPO.is_empty() {
-        return Err(Error::Invalid("Updates start once One Click 24 is published on GitHub.".into()));
-    }
-    let mut request = crate::net::Request::new("GET", format!("https://api.github.com/repos/{REPO}/releases/latest"));
+    let mut request = crate::net::Request::new("GET", format!("https://api.github.com/repositories/{REPO_ID}/releases/latest"));
     request.timeout_ms = 20_000;
     request.headers.push(("Accept".into(), "application/vnd.github+json".into()));
     let json = http.send(&request)?.ok()?.json()?;

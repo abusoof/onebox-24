@@ -1,7 +1,7 @@
 //! The window's frame: its look, its size and place, its icon, and the files dropped on it.
 
 use super::tasks::{sleep, spawn};
-use super::{Page, Tab, Ui, view, words};
+use super::{Page, Tab, Ui, fonts, view, words};
 use slint::ComponentHandle;
 use slint::winit_030::winit::dpi::PhysicalSize;
 use slint::winit_030::winit::event::WindowEvent;
@@ -13,8 +13,8 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-const WIDTH: u32 = 1180;
-const HEIGHT: u32 = 780;
+const WIDTH: u32 = 1280;
+const HEIGHT: u32 = 720;
 /// The program's own icon, from build.rs.
 const ICON: u16 = 1;
 
@@ -34,21 +34,18 @@ fn dress(attributes: WindowAttributes) -> WindowAttributes {
     attributes.with_theme(Some(Theme::Dark)).with_window_icon(icon(16 * dots / 96)).with_taskbar_icon(icon(32 * dots / 96))
 }
 
-/// Windows 10 has neither of the fonts the window is drawn with: it gets the ones they replaced.
-fn choose_fonts(window: &view::AppWindow) {
+/// What the letters of the game cannot write, the font of Windows does. Windows 10 has the older one.
+fn choose_font(window: &view::AppWindow) {
     let fonts = PathBuf::from(std::env::var_os("WINDIR").unwrap_or_else(|| r"C:\Windows".into())).join("Fonts");
-    let theme = window.global::<view::Theme>();
     if !fonts.join("SegUIVar.ttf").is_file() {
-        theme.set_font("Segoe UI".into());
-    }
-    if !fonts.join("CascadiaMono.ttf").is_file() {
-        theme.set_mono("Consolas".into());
+        window.global::<view::Theme>().set_font("Segoe UI".into());
     }
 }
 
 impl Ui {
     pub fn connect_frame(&self) {
-        choose_fonts(&self.window);
+        choose_font(&self.window);
+        fonts::load(&self.window, &self.home);
         let window = self.window.window();
         if let Some(place) = oc24::win::frame::centered(WIDTH, HEIGHT) {
             window.set_position(slint::PhysicalPosition::new(place.x, place.y));

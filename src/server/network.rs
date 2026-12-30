@@ -173,7 +173,7 @@ pub fn open_port(gateway: &Gateway, port: u16, name: &str) -> Result<()> {
             ("NewInternalPort", port.to_string()),
             ("NewInternalClient", me.to_string()),
             ("NewEnabled", "1".to_string()),
-            ("NewPortMappingDescription", format!("One Click 24 {name}").chars().filter(|c| c.is_ascii_alphanumeric() || *c == ' ').collect()),
+            ("NewPortMappingDescription", format!("Onebox 24 {name}").chars().filter(|c| c.is_ascii_alphanumeric() || *c == ' ').collect()),
             ("NewLeaseDuration", "0".to_string()),
         ];
         if soap(gateway, "AddPortMapping", &args).is_none() {

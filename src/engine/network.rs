@@ -9,12 +9,18 @@ fn finding(ok: bool, title: &str, words: &str, fix: &str) -> Json {
     obj(vec![("ok", Json::Bool(ok)), ("title", s(title)), ("words", s(words)), ("fix", s(fix))])
 }
 
-/// Whether Windows has the firewall rule One Click 24 made for this world.
+/// Whether Windows has the firewall rule Onebox 24 made for this world, under its name of today or
+/// the one before.
 fn has_firewall_rule(id: &str) -> Option<bool> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let out = std::process::Command::new("netsh").args(["advfirewall", "firewall", "show", "rule", &format!("name=One Click 24 {id}")]).creation_flags(CREATE_NO_WINDOW).output().ok()?;
-    Some(out.status.success())
+    for app in ["Onebox 24", crate::app::OLD_NAME] {
+        let out = std::process::Command::new("netsh").args(["advfirewall", "firewall", "show", "rule", &format!("name={app} {id}")]).creation_flags(CREATE_NO_WINDOW).output().ok()?;
+        if out.status.success() {
+            return Some(true);
+        }
+    }
+    Some(false)
 }
 
 impl Inner {

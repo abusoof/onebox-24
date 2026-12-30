@@ -1,9 +1,9 @@
-// One Click 24: the window. The bar at the top, one page under it, and over them the open dialog,
+// Onebox 24: the window. The bar at the top, one page under it, and over them the open dialog,
 // the short messages and the sign that files can be dropped.
 
 import { Theme, Icons } from "theme.slint";
 import { App, Sheet, Confirm, Ask, WorldForm, Findings, SignIn, BotForm, Home, World, Mods, ModSettings, Browser, Players, WorldSettings, Backups, Console, Chat, Settings, ToastView } from "models.slint";
-import { Words, Icon, Spinner, Dot, Press, Dashes } from "widgets.slint";
+import { Words, H1, Icon, Spinner, Dot, Press, Dashes } from "widgets.slint";
 import { HomePage, DownPage } from "home.slint";
 import { WorldPage } from "world.slint";
 import { SettingsPage } from "settings.slint";
@@ -12,16 +12,34 @@ import { ModSettingsSheet, BrowserSheet } from "browser.slint";
 
 export { Theme, App, Sheet, Confirm, Ask, WorldForm, Findings, SignIn, BotForm, Home, World, Mods, ModSettings, Browser, Players, WorldSettings, Backups, Console, Chat, Settings }
 
+// The big picture behind everything. It stands dot for dot, and grows only where the window is
+// bigger than it.
+component Backdrop inherits Rectangle {
+    in property <image> art;
+    property <float> scale: max(1, root.width / (root.art.width * 1px), root.height / (root.art.height * 1px));
+
+    clip: true;
+    background: Theme.back;
+
+    Image {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) * 0.4;
+        width: root.art.width * 1px * root.scale;
+        height: root.art.height * 1px * root.scale;
+        source: root.art;
+        image-fit: fill;
+        accessible-role: none;
+    }
+}
+
 component NavItem inherits Rectangle {
     in property <string> text;
     in property <bool> on;
     callback clicked();
 
-    min-width: words.preferred-width + 28px;
-    height: 36.3px;
-    border-radius: 8px;
+    min-width: words.preferred-width + 44px;
     horizontal-stretch: 0;
-    background: root.on ? Theme.card-2 : press.has-hover ? Theme.card : transparent;
+    background: root.on ? #d0d1d4 : press.has-hover ? Theme.bar-hover : transparent;
 
     accessible-role: button;
     accessible-label: root.text;
@@ -31,59 +49,64 @@ component NavItem inherits Rectangle {
 
     words := Words {
         text: root.text;
-        color: root.on || press.has-hover ? Theme.text : Theme.muted;
-        font-weight: 600;
+        color: Theme.ink;
+        accessible-role: none;
+    }
+
+    if root.on: Rectangle {
+        y: parent.height - 4px;
+        width: min(48px, parent.width);
+        height: 4px;
+        background: Theme.ink;
     }
 
     press := Press {
         width: 100%;
         height: 100%;
+        ring-ink: Theme.ink;
         clicked => {
             root.clicked();
         }
     }
 }
 
+// The light bar of the game: 60 high, and a gray line of 4 under it.
 component Bar inherits Rectangle {
-    height: 56px;
+    height: 64px;
     vertical-stretch: 0;
-    background: Theme.panel;
+    background: Theme.bar;
 
     Rectangle {
-        y: parent.height - 1px;
-        height: 1px;
-        background: Theme.line;
+        y: parent.height - 4px;
+        height: 4px;
+        background: Theme.bar-low;
     }
 
     HorizontalLayout {
-        padding-left: 20px;
-        padding-right: 20px;
+        padding-left: 24px;
+        padding-right: 24px;
+        padding-bottom: 4px;
         spacing: 28px;
-        cross-axis-alignment: center;
 
         HorizontalLayout {
-            spacing: 10px;
+            spacing: 12px;
             cross-axis-alignment: center;
 
             Image {
-                width: 30px;
-                height: 30px;
+                width: 32px;
+                height: 32px;
                 source: @image-url("logo.png");
                 image-rendering: pixelated;
                 accessible-role: none;
             }
 
-            Words {
-                text: "One Click 24";
-                font-family: "Pixelify Sans";
-                font-size: 19px;
-                letter-spacing: 0.4px;
+            H1 {
+                text: "Onebox 24";
+                color: Theme.ink;
             }
         }
 
         HorizontalLayout {
-            spacing: 4px;
-
             NavItem {
                 text: "Worlds";
                 on: App.up && App.page != "settings";
@@ -106,37 +129,37 @@ component Bar inherits Rectangle {
         }
 
         HorizontalLayout {
-            spacing: 8px;
+            spacing: 10px;
+            alignment: end;
             cross-axis-alignment: center;
 
             if App.adding > 0: Spinner {
-                ink: Theme.muted;
+                ink: Theme.ink;
             }
 
             if App.adding > 0: Words {
                 text: "Adding " + App.adding + "…";
-                color: Theme.muted;
-                font-size: 13px;
+                color: Theme.ink;
             }
 
-            if App.adding > 0: Words {
-                text: "·";
-                color: Theme.muted;
-                font-size: 13px;
+            if App.adding > 0: Rectangle {
+                width: 2px;
+                height: 24px;
+                background: Theme.bar-low;
             }
 
             if App.up || (App.known && !App.starting): Dot {
                 kind: App.up ? "green" : "red";
+                line: true;
             }
 
             if !App.up && App.starting: Spinner {
-                ink: Theme.muted;
+                ink: Theme.ink;
             }
 
             if App.known: Words {
                 text: App.up ? "Engine running" : App.starting ? "Starting the engine…" : "Engine stopped";
-                color: Theme.muted;
-                font-size: 13px;
+                color: Theme.ink;
             }
         }
     }
@@ -160,27 +183,35 @@ component ToastCard inherits Rectangle {
         padding-top: 8px * (1 - root.risen);
 
         Rectangle {
-            background: Theme.card-2;
-            border-width: 1px;
-            border-color: root.toast.kind == "error" ? #f0605a8c : Theme.line-2;
-            border-radius: 10px;
-            drop-shadow-color: Theme.shadow;
-            drop-shadow-blur: 32px;
-            drop-shadow-offset-y: 12px;
+            background: Theme.panel;
+            border-width: 2px;
+            border-color: Theme.edge;
+
+            Rectangle {
+                x: 2px;
+                y: 2px;
+                width: 6px;
+                height: parent.height - 4px;
+                background: root.toast.kind == "ok" ? Theme.green : root.toast.kind == "warn" ? Theme.amber : Theme.danger;
+            }
 
             HorizontalLayout {
-                padding-left: 15px;
-                padding-right: 15px;
-                padding-top: 13px;
-                padding-bottom: 13px;
-                spacing: 10px;
+                padding-left: 22px;
+                padding-right: 18px;
+                padding-top: 14px;
+                padding-bottom: 14px;
+                spacing: 14px;
 
                 VerticalLayout {
                     alignment: start;
 
-                    Icon {
-                        source: root.toast.kind == "ok" ? Icons.check : Icons.warn;
-                        ink: root.toast.kind == "ok" ? Theme.green : root.toast.kind == "warn" ? Theme.amber : Theme.red;
+                    Rectangle {
+                        height: 20px;
+
+                        Icon {
+                            source: root.toast.kind == "ok" ? Icons.check : Icons.warn;
+                            ink: root.toast.kind == "ok" ? Theme.good : root.toast.kind == "warn" ? Theme.amber : Theme.red;
+                        }
                     }
                 }
 
@@ -202,12 +233,12 @@ component ToastCard inherits Rectangle {
 }
 
 export component AppWindow inherits Window {
-    title: "One Click 24";
-    background: Theme.bg;
+    title: "Onebox 24";
+    background: Theme.back;
     default-font-family: Theme.font;
     default-font-size: 14px;
-    preferred-width: 1180px;
-    preferred-height: 780px;
+    preferred-width: 1280px;
+    preferred-height: 720px;
     min-width: 880px;
     min-height: 600px;
 
@@ -220,6 +251,11 @@ export component AppWindow inherits Window {
     }
     changed height => {
         App.window-height = self.height;
+    }
+
+    // As in the game: bright behind the first screen, dark behind what is read.
+    Backdrop {
+        art: App.up && App.page != "home" ? @image-url("art/evening-dim.jpg") : @image-url("art/evening.jpg");
     }
 
     FocusScope {
@@ -247,7 +283,7 @@ export component AppWindow inherits Window {
         }
 
         if App.sheet != Sheet.none: Rectangle {
-            background: #0000008c;
+            background: #0000009e;
 
             TouchArea {
                 clicked => {
@@ -271,7 +307,7 @@ export component AppWindow inherits Window {
             y: parent.height - self.height - 18px;
             width: min(440px, self.preferred-width);
             height: self.preferred-height;
-            spacing: 8px;
+            spacing: 4px;
 
             for toast in App.toasts: ToastCard {
                 toast: toast;
@@ -279,26 +315,18 @@ export component AppWindow inherits Window {
         }
 
         if App.dropping: Rectangle {
-            x: 12px;
-            y: 12px;
-            width: parent.width - 24px;
-            height: parent.height - 24px;
-            border-radius: 16px;
-            background: #111315cc;
+            background: #101114d9;
 
             Dashes {
-                width: 100%;
-                height: 100%;
-                corner: 16px;
-                stroke: Theme.green;
-                stroke-width: 2px;
+                x: 16px;
+                y: 16px;
+                width: parent.width - 32px;
+                height: parent.height - 32px;
+                stroke: #ffffff;
             }
 
-            Words {
+            H1 {
                 text: "Drop to add";
-                color: Theme.green;
-                font-size: 22px;
-                font-weight: 700;
             }
         }
     }

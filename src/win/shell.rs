@@ -70,6 +70,8 @@ const HKEY_CURRENT_USER: isize = 0x8000_0001_u32 as i32 as isize;
 const KEY_WRITE: u32 = 0x20006;
 const REG_SZ: u32 = 1;
 const REG_DWORD: u32 = 4;
+/// Nobody sees the key, so it keeps the app's first name: with another one, a PC that had the app
+/// before 0.5.1 would list it twice.
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\OneClick24";
 
 /// The entry in Settings > Apps for this user, with the uninstall command.
@@ -83,9 +85,9 @@ pub fn register_uninstall(exe: &Path, version: &str, folder: &Path) -> Result<()
     }
     let exe_text = exe.display().to_string();
     let strings = [
-        ("DisplayName", "One Click 24".to_string()),
+        ("DisplayName", "Onebox 24".to_string()),
         ("DisplayVersion", version.to_string()),
-        ("Publisher", "One Click 24".to_string()),
+        ("Publisher", "Onebox 24".to_string()),
         ("DisplayIcon", exe_text.clone()),
         ("InstallLocation", folder.display().to_string()),
         ("UninstallString", format!("\"{exe_text}\" --uninstall")),

@@ -2954,9 +2954,9 @@ dependencies = [
 
 [[package]]
 name = "oc24-window"
-version = "0.4.5"
+version = "0.5.2"
 dependencies = [
- "one-click-24",
+ "onebox-24",
  "slint",
  "slint-build",
 ]
@@ -2972,8 +2972,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "one-click-24"
-version = "0.4.5"
+name = "onebox-24"
+version = "0.5.2"
 
 [[package]]
 name = "orbclient"

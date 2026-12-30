@@ -112,7 +112,7 @@ impl WinHttp {
 }
 
 pub(super) fn open_session(flags: u32) -> Result<Handle> {
-    let agent = wide(concat!("OneClick24/", env!("CARGO_PKG_VERSION")));
+    let agent = wide(concat!("Onebox24/", env!("CARGO_PKG_VERSION")));
     // SAFETY: `agent` ends with zero; the proxy settings come from Windows.
     Handle::new(unsafe { WinHttpOpen(agent.as_ptr(), AUTOMATIC_PROXY, null(), null(), flags) })
 }

@@ -1,6 +1,6 @@
 // The Console tab: what the server writes, and a line to tell it something.
 
-import { Theme, Icons } from "theme.slint";
+import { Theme } from "theme.slint";
 import { App, Console } from "models.slint";
 import { Btn, Look, LineInput, Scroller } from "widgets.slint";
 
@@ -9,8 +9,9 @@ export component ConsoleTab inherits VerticalLayout {
     property <string> log: Console.log;
     property <bool> at-end: true; // the newest line shows, so the log goes on with it
 
-    height: max(280px, App.window-height - 360px);
-    spacing: 10px;
+    height: max(280px, App.window-height - 350px);
+    padding: 12px;
+    spacing: 8px;
 
     init => {
         page.to-end();
@@ -28,21 +29,23 @@ export component ConsoleTab inherits VerticalLayout {
     Rectangle {
         vertical-stretch: 1;
         background: Theme.log;
-        border-width: 1px;
-        border-color: Theme.line;
-        border-radius: 10px;
+        border-width: 2px;
+        border-color: #131313;
 
         page := Scroller {
-            x: 1px;
-            y: 1px;
-            width: parent.width - 2px;
-            height: parent.height - 2px;
+            x: 2px;
+            y: 2px;
+            width: parent.width - 4px;
+            height: parent.height - 4px;
             scrolled => {
                 root.at-end = -self.offset >= self.hidden - 40px;
             }
 
             VerticalLayout {
-                padding: 12px;
+                padding-left: 14px;
+                padding-right: 22px;
+                padding-top: 10px;
+                padding-bottom: 10px;
                 alignment: start;
 
                 text := TextInput {
@@ -50,24 +53,23 @@ export component ConsoleTab inherits VerticalLayout {
                     read-only: true;
                     single-line: false;
                     wrap: word-wrap;
-                    color: #cfd6dc;
-                    selection-background-color: #2f5f8f;
+                    color: Theme.muted;
+                    selection-background-color: #2e6be5;
                     selection-foreground-color: #ffffff;
-                    font-family: Theme.mono;
-                    font-size: 12.5px;
-                    line-height-factor: 1.29;
+                    font-family: Theme.label;
+                    font-size: 14px;
+                    line-height-factor: 1.58;
                 }
             }
         }
     }
 
     HorizontalLayout {
-        spacing: 8px;
+        spacing: 4px;
 
         LineInput {
             horizontal-stretch: 1;
             text <=> Console.command;
-            face: Theme.mono;
             placeholder: "A server command, for example: say Hello";
             accepted => {
                 Console.send();
@@ -77,6 +79,7 @@ export component ConsoleTab inherits VerticalLayout {
         Btn {
             text: "Send";
             look: Look.primary;
+            least: 120px;
             clicked => {
                 Console.send();
             }

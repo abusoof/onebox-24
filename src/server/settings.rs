@@ -55,7 +55,7 @@ pub struct Known {
     pub default: &'static str,
     /// Applied at once with `changesetting`; every other key needs a restart.
     pub live: bool,
-    /// Set by One Click 24 itself: the end of the sentence that says by what.
+    /// Set by Onebox 24 itself: the end of the sentence that says by what.
     pub managed: Option<&'static str>,
 }
 

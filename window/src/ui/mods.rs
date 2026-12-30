@@ -19,9 +19,9 @@ const SECTIONS: [(&str, &str, &str); 3] = [
 ];
 /// The heights in a row of the list: its smallest content, the title, one more line, and what is
 /// around them.
-const ROW: (f32, f32, f32, f32) = (40.0, 20.3, 18.1, 22.0);
+const ROW: (f32, f32, f32, f32) = (48.0, 20.0, 20.0, 20.0);
 /// Between two rows.
-const GAP: f32 = 8.0;
+const GAP: f32 = 4.0;
 
 /// One mod of the open world: everything one install brought.
 struct Mod {

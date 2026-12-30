@@ -1,51 +1,50 @@
-// The few kinds of controls and small pieces every page is made of.
+// The few kinds of controls and small pieces every page is made of, drawn as the game draws them.
 
 import { Theme, Icons } from "theme.slint";
 import { App, FieldView, WorldView } from "models.slint";
 
 // ---------- text ----------
 
+// Names, buttons and labels. A line of them is 20 high.
 export component Words inherits Text {
     color: Theme.text;
-    line-height-factor: 1.07;
+    font-family: Theme.label;
+    font-size: 16px;
+    line-height-factor: 1.38;
     vertical-alignment: center;
 }
 
+// What explains something, under its name.
 export component Small inherits Text {
     color: Theme.muted;
-    font-size: 12.5px;
-    line-height-factor: 1.07;
+    font-family: Theme.label;
+    font-size: 14px;
+    line-height-factor: 1.58;
     vertical-alignment: center;
 }
 
-// Text that runs over as many lines as it needs.
+// The same, over as many lines as it needs.
 export component Para inherits Text {
     color: Theme.muted;
+    font-family: Theme.label;
+    font-size: 14px;
+    line-height-factor: 1.58;
     wrap: word-wrap;
-    line-height-factor: 1.07;
 }
 
+// The name of a page or a world.
 export component H1 inherits Text {
     color: Theme.text;
-    font-size: 24px;
-    font-weight: 700;
-    line-height-factor: 1.07;
+    font-family: Theme.title;
+    font-size: 20px;
     vertical-alignment: center;
 }
 
+// The name of a part of a page.
 export component H2 inherits Text {
     color: Theme.text;
-    font-size: 17px;
-    font-weight: 650;
-    line-height-factor: 1.07;
-    vertical-alignment: center;
-}
-
-export component H3 inherits Text {
-    color: Theme.text;
-    font-size: 15px;
-    font-weight: 700;
-    line-height-factor: 1.07;
+    font-family: Theme.title;
+    font-size: 16px;
     vertical-alignment: center;
 }
 
@@ -55,7 +54,10 @@ export component Copyable inherits TextInput {
     single-line: false;
     wrap: word-wrap;
     color: Theme.text;
-    selection-background-color: #2f5f8f;
+    font-family: Theme.label;
+    font-size: 14px;
+    line-height-factor: 1.58;
+    selection-background-color: #2e6be5;
     selection-foreground-color: #ffffff;
 }
 
@@ -68,132 +70,111 @@ export component Gap inherits Rectangle {
 
 // ---------- pictures, dots and marks ----------
 
+// Each pixel of the picture becomes a dot of two.
 export component Icon inherits Image {
-    in property <length> side: 18px;
     in property <color> ink: Theme.text;
 
-    width: root.side;
-    height: root.side;
+    width: self.source.width * 2px;
+    height: self.source.height * 2px;
     colorize: root.ink;
+    image-rendering: pixelated;
     horizontal-stretch: 0;
     vertical-stretch: 0;
     accessible-role: none;
 }
 
-// Three quarters of a ring that turns while something works.
+// Eight small squares; a bright one runs around them while something works.
 export component Spinner inherits Rectangle {
     in property <color> ink: Theme.text;
-    in property <length> side: 14px;
-    in property <length> thick: 2px;
-    property <angle> turn: mod(animation-tick(), 800ms) / 800ms * 360deg;
-    property <float> ring: 50 - root.thick / root.side * 50;
+    in property <length> side: 15px;
+    property <int> at: floor(mod(animation-tick(), 800ms) / 100ms);
 
     width: root.side;
     height: root.side;
     horizontal-stretch: 0;
     vertical-stretch: 0;
 
-    Path {
-        width: 100%;
-        height: 100%;
-        viewbox-width: 100;
-        viewbox-height: 100;
-        stroke: root.ink;
-        stroke-width: root.thick;
-
-        MoveTo {
-            x: 50 + root.ring * cos(root.turn);
-            y: 50 + root.ring * sin(root.turn);
-        }
-
-        ArcTo {
-            radius-x: root.ring;
-            radius-y: root.ring;
-            x: 50 + root.ring * cos(root.turn + 270deg);
-            y: 50 + root.ring * sin(root.turn + 270deg);
-            sweep: true;
-            large-arc: true;
-        }
+    for spot[index] in [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 1 }, { x: 2, y: 2 }, { x: 1, y: 2 }, { x: 0, y: 2 }, { x: 0, y: 1 }]: Rectangle {
+        x: spot.x * root.side / 3;
+        y: spot.y * root.side / 3;
+        width: root.side / 3;
+        height: root.side / 3;
+        background: root.ink;
+        opacity: index == root.at ? 1 : index == mod(root.at + 7, 8) ? 0.65 : 0.22;
     }
 }
 
 export component Dot inherits Rectangle {
     in property <string> kind; // "", green, amber or red
+    in property <bool> line; // a dark line around it, on light surfaces
     in property <bool> pulse;
     property <float> beat: root.pulse ? mod(animation-tick(), 1800ms) / 900ms : 0;
 
-    width: 8px;
-    height: 8px;
-    border-radius: 4px;
+    width: 10px;
+    height: 10px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    background: root.kind == "green" ? Theme.green : root.kind == "amber" ? Theme.amber : root.kind == "red" ? Theme.red : Theme.faint;
+    background: root.kind == "green" ? #5fc93f : root.kind == "amber" ? Theme.amber : root.kind == "red" ? #f0594c : #a1a2a5;
+    border-width: root.line ? 1px : 0px;
+    border-color: Theme.edge;
     opacity: root.pulse ? 1 - 0.7 * (root.beat <= 1 ? root.beat : 2 - root.beat) : 1;
-
-    if root.kind == "green": Rectangle {
-        x: -3px;
-        y: -3px;
-        width: 14px;
-        height: 14px;
-        border-radius: 7px;
-        background: #4cc26129;
-    }
 }
 
-// A square picture. Without one, an icon stands on a soft background. The picture comes with its
-// corners cut already.
+// A picture in a dark line. Without one, an icon stands there. It comes in the size of its place.
 export component Picture inherits Rectangle {
-    in property <length> side: 40px;
-    in property <length> corner: 9px;
+    in property <length> wide: 48px;
+    in property <length> tall: self.wide;
     in property <image> source;
     in property <bool> has;
     in property <image> icon: Icons.box;
-    in property <length> icon-side: 18px;
     in property <color> ink: Theme.muted;
 
-    width: root.side;
-    height: root.side;
-    border-radius: root.corner;
+    width: root.wide;
+    height: root.tall;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    background: Theme.card-2;
+    background: Theme.panel;
+    border-width: 2px;
+    border-color: Theme.edge;
 
     if root.has: Image {
-        width: 100%;
-        height: 100%;
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: parent.height - 4px;
         source: root.source;
         image-fit: fill;
     }
 
     if !root.has: Icon {
-        side: root.icon-side;
         source: root.icon;
         ink: root.ink;
     }
 }
 
 export component WorldPicture inherits Picture {
-    background: root.has ? transparent : @linear-gradient(160deg, #2f4a2f 0%, #223322 100%);
-    ink: #8fd08f;
-    icon-side: root.side * 0.45;
+    ink: Theme.good;
 }
 
 export component Avatar inherits Rectangle {
     in property <string> letter;
     in property <image> source;
     in property <bool> has;
-    in property <length> side: 36px;
+    in property <length> side: 48px;
 
     width: root.side;
     height: root.side;
-    border-radius: root.side / 2;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    background: root.has ? transparent : #2f3a46;
+    background: #3d5a73;
+    border-width: root.side < 30px ? 1px : 2px;
+    border-color: Theme.edge;
 
     if root.has: Image {
-        width: 100%;
-        height: 100%;
+        x: root.border-width;
+        y: root.border-width;
+        width: parent.width - 2 * root.border-width;
+        height: parent.height - 2 * root.border-width;
         source: root.source;
         image-fit: fill;
     }
@@ -203,28 +184,30 @@ export component Avatar inherits Rectangle {
         height: 100%;
         horizontal-alignment: center;
         text: root.letter;
-        font-size: root.side < 30px ? root.side * 0.55 : 14px;
-        font-weight: 700;
     }
 }
 
 // ---------- what shows when the pointer rests on something ----------
 
-// The words inside a Tooltip.
-export component Tip inherits VerticalLayout {
+// The words inside a Tooltip. Its square box covers the round one that Slint draws.
+export component Tip inherits Rectangle {
     in property <string> text;
 
-    padding-left: 10px;
-    padding-right: 10px;
-    padding-top: 6px;
-    padding-bottom: 7px;
+    background: Theme.edge;
+    border-width: 2px;
+    border-color: Theme.line;
 
-    Text {
-        max-width: 420px;
-        text: root.text;
-        color: Theme.text;
-        font-size: 12.5px;
-        wrap: word-wrap;
+    VerticalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+
+        Para {
+            max-width: 420px;
+            text: root.text;
+            color: Theme.text;
+        }
     }
 }
 
@@ -233,7 +216,7 @@ export component Tip inherits VerticalLayout {
 // Pressed with the mouse, or with Space or Enter after Tab brought the focus here.
 export component Press {
     in property <bool> enabled: true;
-    in property <length> corner: 8px;
+    in property <color> ring-ink: #ffffff;
     in property <string> tip;
     out property <bool> has-hover: touch.has-hover;
     out property <bool> pressed: touch.pressed;
@@ -279,13 +262,8 @@ export component Press {
     }
 
     if root.ring && root.enabled: Rectangle {
-        x: -3px;
-        y: -3px;
-        width: parent.width + 6px;
-        height: parent.height + 6px;
-        border-radius: root.corner + 3px;
         border-width: 2px;
-        border-color: Theme.blue;
+        border-color: root.ring-ink;
     }
 
     if root.tip != "": Tooltip {
@@ -295,15 +273,76 @@ export component Press {
     }
 }
 
-export enum Look { plain, primary, danger, solid-danger }
+// The colors of something raised: its face, the light at the top and the left, the side at the right
+// and the foot, and the lip under it.
+export struct Coat {
+    face: color,
+    light: color,
+    side: color,
+    lip: color,
+}
+
+export global Coats {
+    out property <Coat> light: { face: #d0d1d4, light: #ecedee, side: #e3e3e5, lip: #58585a };
+    out property <Coat> light-hover: { face: #e3e4e7, light: #f6f6f7, side: #efeff1, lip: #58585a };
+    out property <Coat> dark: { face: #48494a, light: #6d6d6e, side: #5a5b5c, lip: #313233 };
+    out property <Coat> dark-hover: { face: #58595a, light: #7d7d7e, side: #6a6b6c, lip: #313233 };
+    out property <Coat> green: { face: #3c8527, light: #639d52, side: #4f913d, lip: #1d4d13 };
+    out property <Coat> green-hover: { face: #4a9a33, light: #74b35f, side: #60a64b, lip: #1d4d13 };
+    out property <Coat> purple: { face: #7345e5, light: #a164f2, side: #8e4aeb, lip: #4a1cac };
+    out property <Coat> purple-hover: { face: #8257ee, light: #b07bf6, side: #9d61f0, lip: #4a1cac };
+    out property <Coat> red: { face: #c33636, light: #e06a6a, side: #d44c4c, lip: #731a1a };
+    out property <Coat> red-hover: { face: #d34545, light: #eb7d7d, side: #df5d5d, lip: #731a1a };
+    out property <Coat> off: { face: #6d6d6e, light: #7d7d7e, side: #757576, lip: #58585a };
+}
+
+export component Raised inherits Rectangle {
+    in property <Coat> coat;
+    in property <bool> flat; // pressed or chosen: without its lip
+
+    background: Theme.edge;
+
+    Rectangle {
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: parent.height - 4px;
+        background: root.flat ? root.coat.side : root.coat.lip;
+
+        Rectangle {
+            y: 0;
+            height: parent.height - (root.flat ? 0px : 4px);
+            background: root.coat.side;
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width - 2px;
+                height: parent.height - 2px;
+                background: root.coat.light;
+
+                Rectangle {
+                    x: 2px;
+                    y: 2px;
+                    width: parent.width - 2px;
+                    height: parent.height - 2px;
+                    background: root.coat.face;
+                }
+            }
+        }
+    }
+}
+
+export enum Look { plain, primary, danger, light, purple }
 
 export component Btn inherits Rectangle {
     in property <string> text;
     in property <image> icon;
     in property <Look> look: Look.plain;
     in property <bool> small;
-    in property <length> letters: root.small ? 13px : 14px; // the size of its text
+    in property <bool> big; // in the letters of the headings
     in property <bool> enabled: true;
+    in property <length> least; // never narrower than this
     in property <bool> working; // it spins, whatever its key says
     in property <string> key; // spins while the job with this name runs
     in property <string> tip;
@@ -311,17 +350,13 @@ export component Btn inherits Rectangle {
 
     property <bool> busy: root.working || (root.key != "" && App.is-busy(root.key, App.jobs));
     property <bool> on: root.enabled && !root.busy;
-    property <color> ink: root.look == Look.primary ? Theme.green-ink : root.look == Look.danger ? Theme.red : root.look == Look.solid-danger ? #250303 : Theme.text;
+    property <bool> over: press.has-hover;
+    property <color> ink: !root.on ? #d0d1d4 : root.look == Look.light ? Theme.ink : Theme.text;
 
-    height: root.small ? 28px : 36px;
-    min-width: row.min-width;
+    height: root.small ? 40px : 48px;
+    min-width: max(root.least, row.min-width);
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    border-radius: 8px;
-    border-width: 1px;
-    opacity: root.on ? 1 : 0.5;
-    background: root.look == Look.primary ? (press.has-hover ? Theme.green-hover : Theme.green) : root.look == Look.solid-danger ? Theme.red : press.has-hover ? Theme.hover : Theme.card-2;
-    border-color: root.look == Look.primary ? Theme.green : root.look == Look.solid-danger || (root.look == Look.danger && press.has-hover) ? Theme.red : Theme.line-2;
     forward-focus: press;
 
     accessible-role: button;
@@ -333,8 +368,11 @@ export component Btn inherits Rectangle {
         }
     }
 
-    animate background, border-color {
-        duration: 120ms;
+    Raised {
+        width: 100%;
+        height: 100%;
+        flat: press.pressed;
+        coat: !root.on ? Coats.off : root.look == Look.primary ? (root.over ? Coats.green-hover : Coats.green) : root.look == Look.danger ? (root.over ? Coats.red-hover : Coats.red) : root.look == Look.light ? (root.over ? Coats.light-hover : Coats.light) : root.look == Look.purple ? (root.over ? Coats.purple-hover : Coats.purple) : root.over ? Coats.dark-hover : Coats.dark;
     }
 
     press := Press {
@@ -348,9 +386,11 @@ export component Btn inherits Rectangle {
     }
 
     row := HorizontalLayout {
-        padding-left: root.small ? 11px : 15px;
-        padding-right: root.small ? 11px : 15px;
-        spacing: 8px;
+        y: press.pressed ? 0px : -2px;
+        height: 100%;
+        padding-left: root.small ? 14px : 20px;
+        padding-right: root.small ? 14px : 20px;
+        spacing: 10px;
         alignment: center;
         cross-axis-alignment: center;
 
@@ -359,18 +399,37 @@ export component Btn inherits Rectangle {
         }
 
         if !root.busy && root.icon.width > 0: Icon {
-            side: 16px;
             source: root.icon;
             ink: root.ink;
         }
 
-        if root.text != "": Text {
+        if root.text != "" && !root.big: Words {
             text: root.text;
             color: root.ink;
-            font-size: root.letters;
-            font-weight: 600;
-            vertical-alignment: center;
             accessible-role: none;
+        }
+
+        if root.text != "" && root.big: Rectangle {
+            min-width: letters.preferred-width;
+            height: letters.preferred-height;
+
+            H1 { // its shadow
+                x: 1px;
+                y: 2px;
+                width: 100%;
+                height: 100%;
+                text: root.text;
+                color: #0000006b;
+                accessible-role: none;
+            }
+
+            letters := H1 {
+                width: 100%;
+                height: 100%;
+                text: root.text;
+                color: root.ink;
+                accessible-role: none;
+            }
         }
     }
 }
@@ -387,12 +446,11 @@ export component IconBtn inherits Rectangle {
     property <bool> on: root.enabled && !root.busy;
     property <color> ink: !press.has-hover ? Theme.muted : root.danger ? Theme.red : Theme.text;
 
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
+    width: 40px;
+    height: 40px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    background: press.has-hover ? Theme.card-2 : transparent;
+    background: press.has-hover ? #ffffff1f : transparent;
     opacity: root.on ? 1 : 0.4;
     forward-focus: press;
 
@@ -443,28 +501,25 @@ export component Link inherits Rectangle {
         root.clicked();
     }
 
-    words := Text {
+    words := Small {
         x: 0;
         width: 100%;
         height: 100%;
         text: root.text;
-        color: Theme.blue;
-        font-weight: 600;
-        vertical-alignment: center;
+        color: press.has-hover ? #ffffff : Theme.blue;
         accessible-role: none;
     }
 
     if press.has-hover: Rectangle {
         y: parent.height - 2px;
         height: 1px;
-        background: Theme.blue;
+        background: #ffffff;
     }
 
     press := Press {
         width: 100%;
         height: 100%;
         enabled: root.on;
-        corner: 3px;
         clicked => {
             root.clicked();
         }
@@ -481,13 +536,11 @@ export component Switch inherits Rectangle {
 
     property <bool> on: root.enabled && !(root.key != "" && App.is-busy(root.key, App.jobs));
 
-    width: 40px;
-    height: 22px;
-    border-radius: 11px;
+    width: 60px;
+    height: 32px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    background: root.checked ? Theme.green : #3a4147;
-    opacity: root.on ? 1 : 0.45;
+    opacity: root.on ? 1 : 0.5;
     forward-focus: press;
 
     accessible-role: switch;
@@ -501,32 +554,125 @@ export component Switch inherits Rectangle {
         }
     }
 
-    animate background {
-        duration: 150ms;
+    Rectangle {
+        y: 4px;
+        height: 28px;
+        background: root.checked ? Theme.green : #8c8d90;
+        border-width: 2px;
+        border-color: Theme.edge;
+
+        Rectangle { // the line of on
+            x: 14px;
+            y: 8px;
+            width: 2px;
+            height: 12px;
+            visible: root.checked;
+            background: #ffffff;
+        }
+
+        Rectangle { // the ring of off
+            x: parent.width - 22px;
+            y: 8px;
+            width: 12px;
+            height: 12px;
+            visible: !root.checked;
+            border-width: 2px;
+            border-color: Theme.edge;
+        }
     }
 
-    Rectangle {
-        x: root.checked ? 21px : 3px;
-        y: 3px;
-        width: 16px;
-        height: 16px;
-        border-radius: 8px;
-        background: #ffffff;
+    Raised {
+        x: root.checked ? 28px : 0px;
+        y: 0;
+        width: 32px;
+        height: 32px;
+        coat: press.has-hover ? Coats.light-hover : Coats.light;
 
         animate x {
-            duration: 150ms;
-            easing: ease;
+            duration: 90ms;
         }
     }
 
     press := Press {
         width: 100%;
         height: 100%;
-        corner: 11px;
         enabled: root.on;
         tip: root.tip;
         clicked => {
             root.toggled(!root.checked);
+        }
+    }
+}
+
+// A few words side by side, one of them chosen.
+export component Pick inherits Rectangle {
+    in property <[string]> options;
+    in property <int> index: -1;
+    in property <bool> enabled: true;
+    in property <string> key;
+    callback picked(index: int);
+
+    property <bool> on: root.enabled && !(root.key != "" && App.is-busy(root.key, App.jobs));
+    property <length> each: (root.width + (root.options.length - 1) * 2px) / max(1, root.options.length);
+
+    height: 60px;
+    vertical-stretch: 0;
+    opacity: root.on ? 1 : 0.6;
+
+    for option[at] in root.options: Rectangle {
+        property <bool> chosen: at == root.index;
+
+        x: at * (root.each - 2px);
+        y: self.chosen ? 4px : 0px;
+        width: root.each;
+        height: self.chosen ? 56px : 60px;
+
+        accessible-role: radio-button;
+        accessible-label: option;
+        accessible-checkable: true;
+        accessible-checked: self.chosen;
+        accessible-enabled: root.on;
+        accessible-action-default => {
+            if root.on && at != root.index {
+                root.picked(at);
+            }
+        }
+
+        Raised {
+            width: 100%;
+            height: 100%;
+            flat: parent.chosen;
+            coat: parent.chosen ? Coats.green : press.has-hover ? Coats.light-hover : Coats.light;
+        }
+
+        Words {
+            x: 8px;
+            y: parent.chosen ? 0px : -2px;
+            width: parent.width - 16px;
+            height: 100%;
+            horizontal-alignment: center;
+            text: option;
+            color: parent.chosen ? Theme.text : Theme.ink;
+            overflow: elide;
+            accessible-role: none;
+        }
+
+        if self.chosen: Rectangle {
+            y: parent.height - 4px;
+            width: min(48px, parent.width - 20px);
+            height: 2px;
+            background: #ffffff;
+        }
+
+        press := Press {
+            width: 100%;
+            height: 100%;
+            enabled: root.on;
+            clicked => {
+                if at != root.index {
+                    root.picked(at);
+                }
+            }
         }
     }
 }
@@ -538,23 +684,22 @@ export component LineInput inherits Rectangle {
     in property <string> placeholder;
     in property <bool> enabled: true;
     in property <InputType> kind: InputType.text;
-    in property <string> face;
-    in property <length> letters: 14px; // the size of its text
-    in property <bool> bare; // the frame is drawn by what stands around it
+    in property <string> face: Theme.label;
+    in property <length> letters: 16px; // the size of its text
+    in property <length> before; // room for a picture before its text
     out property <bool> has-focus: input.has-focus;
     callback edited(text: string);
     callback accepted(text: string);
     callback stepped(by: int);
 
-    height: 36px;
+    height: 48px;
     min-width: 40px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    border-radius: 8px;
-    border-width: root.bare ? 0px : 1px;
-    border-color: input.has-focus ? Theme.blue : Theme.line-2;
-    background: root.bare ? transparent : Theme.input;
-    opacity: root.enabled ? 1 : 0.55;
+    background: Theme.panel;
+    border-width: 2px;
+    border-color: input.has-focus ? #ffffff : Theme.edge;
+    opacity: root.enabled ? 1 : 0.6;
     forward-focus: input;
 
     accessible-role: text-input;
@@ -570,9 +715,18 @@ export component LineInput inherits Rectangle {
         input.select-all();
     }
 
+    Rectangle { // the shade of the edge above it
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: 4px;
+        background: #242425;
+    }
+
     view := Rectangle {
-        x: root.bare ? 0px : 11px;
-        width: parent.width - 2 * self.x;
+        x: 16px + root.before;
+        y: 2px;
+        width: parent.width - 32px - root.before;
         height: 100%;
         clip: true;
 
@@ -633,7 +787,7 @@ export component LineInput inherits Rectangle {
                 height: 100%;
                 vertical-alignment: center;
                 color: Theme.text;
-                selection-background-color: #2f5f8f;
+                selection-background-color: #2e6be5;
                 selection-foreground-color: #ffffff;
                 font-family: root.face;
                 font-size: root.letters;
@@ -681,8 +835,8 @@ export component NumberInput inherits Rectangle {
     callback left(text: string); // changed, then Enter came or the focus went on
     property <string> before;
 
-    width: 110px;
-    height: 36px;
+    width: 130px;
+    height: 48px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
     forward-focus: line;
@@ -724,29 +878,21 @@ export component NumberInput inherits Rectangle {
         }
     }
 
-    hover := TouchArea {
-        x: parent.width - 24px;
-        width: 24px;
-        enabled: root.enabled;
-    }
-
-    if root.enabled && root.digits && (hover.has-hover || line.has-focus): Rectangle {
-        x: parent.width - 23px;
-        y: 5px;
-        width: 18px;
+    if root.enabled && root.digits: Rectangle {
+        x: parent.width - 34px;
+        y: 6px;
+        width: 30px;
         height: parent.height - 10px;
-        background: Theme.input;
+        background: Theme.panel;
 
         for by[index] in [1, -1]: Rectangle {
             y: index * parent.height / 2;
             height: parent.height / 2;
-            border-radius: 4px;
-            background: arrow.has-hover ? Theme.card-2 : transparent;
+            background: arrow.has-hover ? Theme.card : transparent;
 
             Icon {
-                side: 12px;
                 source: index == 0 ? Icons.up : Icons.down;
-                ink: Theme.muted;
+                ink: arrow.has-hover ? Theme.text : Theme.faint;
             }
 
             arrow := TouchArea {
@@ -768,20 +914,16 @@ export component Select inherits Rectangle {
     callback picked(index: int);
 
     property <bool> on: root.enabled && !(root.key != "" && App.is-busy(root.key, App.jobs));
-    in property <length> least: 160px; // never narrower than this
+    in property <length> least: 170px; // never narrower than this
     property <int> at; // the option the arrow keys or the pointer stand on
-    property <length> room: min(root.options.length * 32px + 10px, 330px);
-    property <bool> above: root.absolute-position.y + root.height + 4px + root.room > App.window-height;
+    property <length> room: min(root.options.length * 42px + 2px, 380px);
+    property <bool> above: root.absolute-position.y + root.height + root.room > App.window-height;
 
-    width: max(root.least, widest.preferred-width + 44px);
-    height: 36px;
+    width: max(root.least, widest.preferred-width + 60px);
+    height: 48px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    border-radius: 8px;
-    border-width: 1px;
-    border-color: popup.is-open ? Theme.blue : Theme.line-2;
-    background: Theme.input;
-    opacity: root.on ? 1 : 0.55;
+    opacity: root.on ? 1 : 0.6;
     forward-focus: press;
 
     accessible-role: combobox;
@@ -809,28 +951,34 @@ export component Select inherits Rectangle {
     widest := VerticalLayout {
         visible: false;
 
-        for option in root.options: Text {
+        for option in root.options: Words {
             text: option;
             accessible-role: none;
         }
     }
 
-    Text {
-        x: 11px;
-        width: parent.width - 38px;
+    Raised {
+        width: 100%;
+        height: 100%;
+        coat: press.has-hover ? Coats.light-hover : Coats.light;
+    }
+
+    Words {
+        x: 18px;
+        y: -2px;
+        width: parent.width - 54px;
         height: 100%;
         text: root.index >= 0 && root.index < root.options.length ? root.options[root.index] : "";
-        color: Theme.text;
+        color: Theme.ink;
         overflow: elide;
-        vertical-alignment: center;
         accessible-role: none;
     }
 
     Icon {
-        x: parent.width - 25px;
-        side: 14px;
+        x: parent.width - self.width - 16px;
+        y: (parent.height - self.height) / 2 - 2px;
         source: Icons.drop;
-        ink: Theme.muted;
+        ink: Theme.ink;
     }
 
     press := Press {
@@ -845,20 +993,14 @@ export component Select inherits Rectangle {
 
     popup := PopupWindow {
         x: 0;
-        y: root.above ? -root.room - 4px : root.height + 4px;
+        y: root.above ? -root.room : root.height;
         width: root.width;
         height: root.room;
         close-policy: close-on-click-outside;
         forward-focus: keys;
 
         Rectangle {
-            background: #1b1f23;
-            border-radius: 8px;
-            border-width: 1px;
-            border-color: Theme.line-2;
-            drop-shadow-color: Theme.shadow;
-            drop-shadow-blur: 18px;
-            drop-shadow-offset-y: 6px;
+            background: Theme.edge;
 
             keys := FocusScope {
                 key-pressed(event) => {
@@ -879,32 +1021,33 @@ export component Select inherits Rectangle {
 
                 Flickable {
                     mouse-drag-pan-enabled: false;
-                    content-height: root.options.length * 32px + 10px;
-                    content-y: min(0px, root.room - 10px - (root.index + 2) * 32px);
+                    content-height: root.options.length * 42px + 2px;
+                    content-y: min(0px, root.room - 2px - (root.index + 2) * 42px);
 
                     for option[index] in root.options: Rectangle {
-                        x: 5px;
-                        y: 5px + index * 32px;
-                        width: parent.width - 10px;
-                        height: 32px;
-                        border-radius: 6px;
-                        background: root.at == index ? Theme.card-2 : transparent;
+                        x: 2px;
+                        y: 2px + index * 42px;
+                        width: parent.width - 4px;
+                        height: 40px;
+                        background: root.at == index ? #6d6d6e : Theme.card;
 
-                        Text {
-                            x: 9px;
-                            width: parent.width - 34px;
+                        Rectangle {
+                            y: 0;
+                            height: 2px;
+                            background: Theme.line;
+                        }
+
+                        Words {
+                            x: 16px;
+                            width: parent.width - 50px;
                             height: 100%;
                             text: option;
-                            color: Theme.text;
                             overflow: elide;
-                            vertical-alignment: center;
                         }
 
                         if index == root.index: Icon {
-                            x: parent.width - 21px;
-                            side: 14px;
+                            x: parent.width - self.width - 12px;
                             source: Icons.check;
-                            ink: Theme.green;
                         }
 
                         over := TouchArea {
@@ -935,8 +1078,8 @@ export component Slide inherits Rectangle {
 
     property <float> share: root.high > root.low ? max(0, min(1, (root.value - root.low) / (root.high - root.low))) : 0;
 
-    width: 170px;
-    height: 22px;
+    width: 220px;
+    height: 32px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
 
@@ -946,29 +1089,30 @@ export component Slide inherits Rectangle {
     }
 
     Rectangle {
-        height: 5px;
-        border-radius: 2.5px;
-        background: #3a4147;
+        height: 12px;
+        background: #8c8d90;
+        border-width: 2px;
+        border-color: Theme.edge;
 
         Rectangle {
-            x: 0;
-            width: parent.width * root.share;
-            border-radius: 2.5px;
+            x: 2px;
+            y: 2px;
+            width: (parent.width - 4px) * root.share;
+            height: 8px;
             background: Theme.green;
         }
     }
 
-    Rectangle {
+    Raised {
         x: (parent.width - self.width) * root.share;
-        width: 16px;
-        height: 16px;
-        border-radius: 8px;
-        background: Theme.green;
+        width: 32px;
+        height: 32px;
+        coat: touch.has-hover ? Coats.light-hover : Coats.light;
     }
 
     touch := TouchArea {
         function follow() {
-            root.put(root.low + max(0, min(1, (self.mouse-x - 8px) / (root.width - 16px))) * (root.high - root.low));
+            root.put(root.low + max(0, min(1, (self.mouse-x - 16px) / (root.width - 32px))) * (root.high - root.low));
         }
 
         mouse-cursor: pointer;
@@ -1004,21 +1148,69 @@ export component Slide inherits Rectangle {
 
 // ---------- frames ----------
 
+// What the rows of a page stand on: a gray surface in a dark line.
+export component Panel inherits Rectangle {
+    in property <color> ground: Theme.card;
+
+    vertical-stretch: 0;
+    background: root.ground;
+    border-width: 2px;
+    border-color: Theme.edge;
+
+    VerticalLayout {
+        padding: 2px;
+
+        @children
+    }
+}
+
+// The light line along the top of a row, and the dark one along its foot.
+component Lines inherits Rectangle {
+    Rectangle {
+        y: 0;
+        height: 2px;
+        background: Theme.line;
+    }
+
+    Rectangle {
+        y: parent.height - 2px;
+        height: 2px;
+        background: Theme.seam;
+    }
+}
+
 export component Card inherits Rectangle {
-    background: Theme.card;
-    border-width: 1px;
-    border-color: Theme.line;
-    border-radius: 10px;
+    in property <bool> lit; // the pointer is over it
+
+    background: root.lit ? Theme.card-hover : Theme.card;
+    border-width: 2px;
+    border-color: Theme.edge;
+
+    Lines {
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: parent.height - 4px;
+    }
+
+    @children
+}
+
+// The cards of a list, with the room the game leaves around and between them.
+export component Cards inherits VerticalLayout {
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-top: 10px;
+    padding-bottom: 12px;
+    spacing: 4px;
 }
 
 export component Row inherits Card {
     vertical-stretch: 0;
 
     HorizontalLayout {
-        padding-left: 13px;
-        padding-right: 13px;
-        padding-top: 11px;
-        padding-bottom: 11px;
+        padding: 10px;
+        padding-right: 14px;
         spacing: 12px;
         cross-axis-alignment: center;
 
@@ -1026,26 +1218,25 @@ export component Row inherits Card {
     }
 }
 
-// What a person should know: an amber, red or blue strip.
+// What a person should know: a yellow, red or blue strip.
 export component Note inherits Rectangle {
     in property <string> kind: "warn"; // warn, error or info
     in property <string> text;
     in property <image> icon: Icons.warn;
     in property <string> tip;
-    property <color> ink: root.kind == "error" ? #f5a09c : root.kind == "info" ? #a9d0f5 : #f1c97a;
+    property <color> ink: root.kind == "warn" ? Theme.ink : Theme.text;
 
     vertical-stretch: 0;
-    border-radius: 8px;
-    border-width: 1px;
-    background: root.kind == "error" ? #f0605a12 : root.kind == "info" ? #5aa9f012 : #e5a63a12;
-    border-color: root.kind == "error" ? #f0605a59 : root.kind == "info" ? #5aa9f04d : #e5a63a59;
+    background: root.kind == "error" ? Theme.danger : root.kind == "info" ? Theme.info : Theme.amber;
+    border-width: 2px;
+    border-color: Theme.edge;
 
     HorizontalLayout {
-        padding-left: 13px;
-        padding-right: 13px;
-        padding-top: 11px;
-        padding-bottom: 11px;
-        spacing: 10px;
+        padding-left: 16px;
+        padding-right: 12px;
+        padding-top: 9px;
+        padding-bottom: 9px;
+        spacing: 14px;
         cross-axis-alignment: center;
 
         Icon {
@@ -1053,12 +1244,11 @@ export component Note inherits Rectangle {
             ink: root.ink;
         }
 
-        Text {
+        Words {
             horizontal-stretch: 1;
             text: root.text;
             color: root.ink;
             wrap: word-wrap;
-            line-height-factor: 1.07;
 
             if root.tip != "": Tooltip {
                 Tip {
@@ -1072,20 +1262,15 @@ export component Note inherits Rectangle {
 }
 
 export component Loading inherits HorizontalLayout {
-    padding-top: 30px;
-    padding-bottom: 30px;
-    padding-left: 4px;
-    spacing: 10px;
+    padding: 28px;
+    spacing: 14px;
     alignment: start;
     cross-axis-alignment: center;
 
-    Spinner {
-        ink: Theme.muted;
-    }
+    Spinner { }
 
     Words {
         text: "Loading…";
-        color: Theme.muted;
     }
 }
 
@@ -1093,21 +1278,19 @@ export component Empty inherits VerticalLayout {
     in property <image> icon;
     in property <string> text;
 
-    padding-top: 46px;
-    padding-bottom: 46px;
-    spacing: 10px;
+    padding-top: 40px;
+    padding-bottom: 40px;
+    spacing: 16px;
     alignment: center;
     cross-axis-alignment: center;
 
     Icon {
-        side: 36px;
         source: root.icon;
         ink: Theme.faint;
     }
 
     Words {
         text: root.text;
-        color: Theme.muted;
     }
 
     @children
@@ -1116,18 +1299,16 @@ export component Empty inherits VerticalLayout {
 export component Tag inherits Rectangle {
     in property <string> kind; // texture or light
 
-    width: words.preferred-width + 18px;
-    height: 21px;
-    border-radius: 10.5px;
+    width: words.preferred-width + 14px;
+    height: 20px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    background: Theme.card-2;
+    background: Theme.panel;
 
-    words := Text {
+    words := Small {
+        height: 100%;
         text: root.kind == "light" ? "Changes light" : "Texture pack";
-        color: root.kind == "light" ? Theme.amber : Theme.blue;
-        font-size: 12px;
-        font-weight: 600;
+        color: root.kind == "light" ? Theme.amber : Theme.text;
     }
 
     Tooltip {
@@ -1140,36 +1321,34 @@ export component Tag inherits Rectangle {
 export component DoneMark inherits HorizontalLayout {
     in property <string> text;
 
-    spacing: 6px;
+    spacing: 10px;
     cross-axis-alignment: center;
 
     Icon {
         source: Icons.check;
-        ink: Theme.green;
+        ink: Theme.good;
     }
 
     Words {
         text: root.text;
-        color: Theme.green;
-        font-weight: 600;
+        color: Theme.good;
     }
 }
 
-// Whether friends see the world now: a green person, or the gray outline of one.
+// Whether friends see the world now: a green person, or the outline of one.
 export component FriendsMark inherits Rectangle {
     in property <WorldView> world;
 
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
     accessible-role: image;
     accessible-label: root.world.friends-tip;
 
     Icon {
-        side: 16px;
         source: root.world.friends ? Icons.person-on : Icons.person;
-        ink: root.world.friends ? Theme.green : Theme.faint;
+        ink: root.world.friends ? Theme.good : Theme.faint;
     }
 
     Tooltip {
@@ -1183,7 +1362,7 @@ export component FriendsMark inherits Rectangle {
 export component StateLine inherits HorizontalLayout {
     in property <WorldView> world;
 
-    spacing: 7px;
+    spacing: 9px;
     alignment: start;
     cross-axis-alignment: center;
 
@@ -1192,8 +1371,9 @@ export component StateLine inherits HorizontalLayout {
         pulse: root.world.pulse;
     }
 
-    Words {
+    Small {
         text: root.world.word;
+        color: Theme.text;
 
         if root.world.players != "": Tooltip {
             Tip {
@@ -1207,7 +1387,7 @@ export component StateLine inherits HorizontalLayout {
         cross-axis-alignment: center;
 
         for face in root.world.faces: Avatar {
-            side: 20px;
+            side: 22px;
             letter: face.letter;
             source: face.picture;
             has: face.has-picture;
@@ -1227,32 +1407,33 @@ export component StateLine inherits HorizontalLayout {
 
 // ---------- settings ----------
 
-// One setting as a line: its name and a note at the left, the control at the right.
+// One setting: its name and a note at the left, the control at the right.
 export component Field inherits Rectangle {
     in property <string> label;
     in property <string> note;
     in property <string> tip;
-    in property <bool> last; // no line under it
     in property <bool> copy-note; // the note can be marked and copied
 
+    min-height: max(64px, row.min-height);
     vertical-stretch: 0;
 
-    HorizontalLayout {
-        padding-top: 11px;
-        padding-bottom: root.last ? 11px : 12px;
-        spacing: 16px;
+    Lines { }
+
+    row := HorizontalLayout {
+        padding-left: 22px;
+        padding-right: 22px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 40px;
         cross-axis-alignment: center;
 
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 2px;
             alignment: center;
 
-            Text {
+            Words {
                 text: root.label;
-                color: Theme.text;
                 wrap: word-wrap;
-                line-height-factor: 1.07;
 
                 if root.tip != "": Tooltip {
                     Tip {
@@ -1261,29 +1442,53 @@ export component Field inherits Rectangle {
                 }
             }
 
-            if root.note != "" && !root.copy-note: Text {
+            if root.note != "" && !root.copy-note: Para {
                 text: root.note;
-                color: Theme.muted;
-                font-size: 12.5px;
-                wrap: word-wrap;
-                line-height-factor: 1.07;
             }
 
             if root.note != "" && root.copy-note: Copyable {
                 text: root.note;
                 color: Theme.muted;
-                font-size: 12.5px;
-                line-height-factor: 1.07;
             }
         }
 
         @children
     }
+}
 
-    if !root.last: Rectangle {
-        y: parent.height - 1px;
-        height: 1px;
-        background: Theme.line;
+// A setting whose control takes the whole width, under its name.
+export component TallField inherits Rectangle {
+    in property <string> label;
+    in property <string> note;
+    in property <string> tip;
+
+    vertical-stretch: 0;
+
+    Lines { }
+
+    VerticalLayout {
+        padding-left: 22px;
+        padding-right: 22px;
+        padding-top: 12px;
+        padding-bottom: 14px;
+        spacing: 4px;
+
+        Words {
+            text: root.label;
+            overflow: elide;
+
+            if root.tip != "": Tooltip {
+                Tip {
+                    text: root.tip;
+                }
+            }
+        }
+
+        @children
+
+        if root.note != "": Para {
+            text: root.note;
+        }
     }
 }
 
@@ -1292,196 +1497,225 @@ export component FieldList inherits VerticalLayout {
     in property <[FieldView]> fields;
     callback edited(key: string, value: string);
 
-    for field[index] in root.fields: Field {
-        label: field.label;
-        note: field.note;
-        tip: field.key;
-        last: index == root.fields.length - 1;
+    for field in root.fields: VerticalLayout {
+        property <bool> in-words: field.kind == "choice" && field.words.length > 1 && field.words.length <= 4;
 
-        if field.kind == "switch": Switch {
-            checked: field.value == "true";
-            enabled: !field.off;
+        if self.in-words: TallField {
             label: field.label;
-            toggled(on) => {
-                field.value = on ? "true" : "false";
-                root.edited(field.key, field.value);
+            note: field.note;
+            tip: field.key;
+
+            Pick {
+                options: field.words;
+                index: field.index;
+                enabled: !field.off;
+                picked(index) => {
+                    field.index = index;
+                    root.edited(field.key, field.choices[index]);
+                }
             }
         }
 
-        if field.kind == "choice": Select {
-            options: field.words;
-            index: field.index;
-            enabled: !field.off;
-            picked(index) => {
-                field.index = index;
-                root.edited(field.key, field.choices[index]);
-            }
-        }
+        if !self.in-words: Field {
+            label: field.label;
+            note: field.note;
+            tip: field.key;
 
-        if field.kind == "number" || field.kind == "decimal": NumberInput {
-            text <=> field.value;
-            digits: field.kind == "number";
-            enabled: !field.off;
-            low: field.min;
-            high: field.max;
-            edited(text) => {
-                root.edited(field.key, text);
+            if field.kind == "switch": Switch {
+                checked: field.value == "true";
+                enabled: !field.off;
+                label: field.label;
+                toggled(on) => {
+                    field.value = on ? "true" : "false";
+                    root.edited(field.key, field.value);
+                }
             }
-        }
 
-        if field.kind == "text": LineInput {
-            width: 260px;
-            text <=> field.value;
-            enabled: !field.off;
-            edited(text) => {
-                root.edited(field.key, text);
+            if field.kind == "choice": Select {
+                options: field.words;
+                index: field.index;
+                enabled: !field.off;
+                picked(index) => {
+                    field.index = index;
+                    root.edited(field.key, field.choices[index]);
+                }
+            }
+
+            if field.kind == "number" || field.kind == "decimal": NumberInput {
+                text <=> field.value;
+                digits: field.kind == "number";
+                enabled: !field.off;
+                low: field.min;
+                high: field.max;
+                edited(text) => {
+                    root.edited(field.key, text);
+                }
+            }
+
+            if field.kind == "text": LineInput {
+                width: 300px;
+                text <=> field.value;
+                enabled: !field.off;
+                edited(text) => {
+                    root.edited(field.key, text);
+                }
             }
         }
     }
 }
 
-export component GroupBody inherits Card {
+// The name of a part of a panel, over its rows.
+export component Heading inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> note;
+
     vertical-stretch: 0;
+    padding-left: 22px;
+    padding-right: 22px;
+    padding-top: 22px;
+    padding-bottom: 8px;
+    spacing: 24px;
+    cross-axis-alignment: end;
 
     VerticalLayout {
-        padding-left: 17px;
-        padding-right: 17px;
-        padding-top: 5px;
-        padding-bottom: 5px;
+        horizontal-stretch: 1;
+        spacing: 4px;
 
-        @children
+        H2 {
+            height: 20px;
+            text: root.text;
+        }
+
+        if root.note != "": Para {
+            text: root.note;
+        }
     }
+
+    @children
 }
 
+// Settings that belong together: their name, then their rows, all on one surface.
 export component Group inherits VerticalLayout {
     in property <string> heading;
 
-    padding-bottom: 26px;
-    spacing: 10px;
+    padding-bottom: 16px;
     alignment: start;
 
-    H2 {
-        text: root.heading;
-    }
+    Panel {
+        Heading {
+            text: root.heading;
+        }
 
-    GroupBody {
         @children
     }
 }
 
-// The name of a group that folds away until someone wants it. What it holds comes after it in a
-// FoldBody that shows while `open`.
-export component Fold inherits VerticalLayout {
+// A piece of a group that is not one setting: some words, a few buttons.
+export component Plain inherits VerticalLayout {
+    padding-left: 22px;
+    padding-right: 22px;
+    padding-top: 4px;
+    padding-bottom: 18px;
+    spacing: 14px;
+    alignment: start;
+}
+
+// The name of a group that folds away until someone wants it. What it holds comes after it in the same
+// panel and shows while `open`.
+export component Fold inherits Rectangle {
     in property <string> heading;
     in property <string> note;
     out property <bool> open;
 
-    padding-bottom: root.open ? 10px : 24px;
-    spacing: 6px;
-    alignment: start;
+    height: 56px;
+    vertical-stretch: 0;
+    background: press.has-hover ? Theme.card-hover : transparent;
 
-    Rectangle {
-        height: 24.65px;
-        accessible-role: button;
-        accessible-label: root.heading;
-        accessible-expandable: true;
-        accessible-expanded: root.open;
-        accessible-action-default => {
+    accessible-role: button;
+    accessible-label: root.heading;
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    accessible-action-default => {
+        root.open = !root.open;
+    }
+    accessible-action-expand => {
+        root.open = true;
+    }
+
+    HorizontalLayout {
+        padding-left: 22px;
+        padding-right: 22px;
+        spacing: 16px;
+        cross-axis-alignment: center;
+
+        H2 {
+            text: root.heading;
+            accessible-role: none;
+        }
+
+        Small {
+            horizontal-stretch: 1;
+            text: root.note;
+            overflow: elide;
+        }
+
+        Icon {
+            source: root.open ? Icons.up : Icons.down;
+        }
+    }
+
+    press := Press {
+        width: 100%;
+        height: 100%;
+        clicked => {
             root.open = !root.open;
         }
-        accessible-action-expand => {
-            root.open = true;
-        }
-
-        HorizontalLayout {
-            spacing: 8px;
-            alignment: start;
-            cross-axis-alignment: center;
-
-            Icon {
-                side: 13px;
-                source: root.open ? Icons.open : Icons.closed;
-                ink: Theme.muted;
-            }
-
-            H2 {
-                text: root.heading;
-                accessible-role: none;
-            }
-        }
-
-        Press {
-            width: 100%;
-            height: 100%;
-            clicked => {
-                root.open = !root.open;
-            }
-        }
-    }
-
-    if root.open && root.note != "": Para {
-        text: root.note;
-        font-size: 12.5px;
-    }
-}
-
-export component FoldBody inherits VerticalLayout {
-    padding-bottom: 26px;
-    alignment: start;
-
-    GroupBody {
-        @children
     }
 }
 
 // Buttons beside each other, on more lines when they do not fit.
 export component Buttons inherits FlexboxLayout {
-    padding-top: 12px;
-    padding-bottom: 12px;
     spacing: 8px;
     cross-axis-alignment: center;
 }
 
-// Shows while a form has changes. It stays in sight at the bottom of the window.
+// Shows while a form has changes. It stays in sight at the bottom of the window, as the bar at the
+// foot of the game's screens.
 export component SaveBar inherits Rectangle {
     in property <string> text;
     in property <string> key;
     in property <length> ceiling; // where its form starts, in the window
-    in property <length> gap: 16px; // the room between its form and it
+    in property <length> gap: 0px; // the room between its form and it
     callback save();
     callback discard();
 
-    height: root.gap + 62px;
+    height: root.gap + 68px;
     vertical-stretch: 0;
 
     Rectangle {
         y: root.gap + max(root.ceiling - root.absolute-position.y, min(0px, App.window-height - root.absolute-position.y - root.gap - 78px));
         width: 100%;
-        height: 62px;
-        background: Theme.card-2;
-        border-width: 1px;
-        border-color: Theme.line-2;
-        border-radius: 12px;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 32px;
-        drop-shadow-offset-y: 12px;
+        height: 68px;
+        background: Theme.edge;
+        border-width: 2px;
+        border-color: Theme.line;
 
         TouchArea { }
 
         HorizontalLayout {
-            padding-left: 15px;
-            padding-right: 15px;
-            spacing: 10px;
+            padding-left: 22px;
+            padding-right: 12px;
+            spacing: 4px;
             cross-axis-alignment: center;
 
             Words {
                 horizontal-stretch: 1;
                 text: root.text;
-                font-weight: 600;
             }
 
             Btn {
                 text: "Discard";
+                look: Look.light;
                 clicked => {
                     root.discard();
                 }
@@ -1501,12 +1735,11 @@ export component SaveBar inherits Rectangle {
 
 // ---------- scrolling ----------
 
-// What stands in it scrolls up and down. A thin bar at the right edge shows where one is.
+// What stands in it scrolls up and down. The white bar at the right edge shows where one is.
 export component Scroller inherits Rectangle {
     in-out property <length> offset <=> flick.content-y;
     out property <length> content: flick.content-height;
     out property <length> hidden: max(0px, flick.content-height - flick.height);
-    in property <bool> always; // room for the bar also when nothing hides
     callback scrolled();
 
     public function scroll-by(by: length) {
@@ -1534,17 +1767,18 @@ export component Scroller inherits Rectangle {
 
     bar := Rectangle {
         x: parent.width - self.width;
-        width: 11px;
+        width: 12px;
         height: 100%;
         visible: root.hidden > 1px;
 
         thumb := Rectangle {
-            x: 3px;
+            x: 2px;
             y: root.hidden > 0px ? (parent.height - self.height) * min(1, max(0, -flick.content-y / root.hidden)) : 0px;
-            width: 5px;
-            height: max(32px, parent.height * (flick.height / max(1px, flick.content-height)));
-            border-radius: 2.5px;
-            background: drag.has-hover || drag.pressed ? #4a525a : Theme.hover;
+            width: 8px;
+            height: max(36px, parent.height * (flick.height / max(1px, flick.content-height)));
+            background: drag.has-hover || drag.pressed ? #ffffff : Theme.bar;
+            border-width: 2px;
+            border-color: Theme.edge;
         }
 
         drag := TouchArea {
@@ -1570,71 +1804,34 @@ export component Scroller inherits Rectangle {
 // ---------- dashed frames ----------
 
 export component Dashes inherits Path {
-    in property <length> corner: 10px;
     property <float> wide: (self.width - self.stroke-width) / 1px; // the middle of the line
     property <float> tall: (self.height - self.stroke-width) / 1px;
-    property <float> round: self.corner / 1px;
 
     viewbox-width: root.wide;
     viewbox-height: root.tall;
-    stroke: Theme.line;
-    stroke-width: 1px;
-    stroke-dash-array: [5px, 4px];
+    stroke: Theme.faint;
+    stroke-width: 2px;
+    stroke-dash-array: [8px, 6px];
 
     MoveTo {
-        x: root.round;
+        x: 0;
         y: 0;
-    }
-
-    LineTo {
-        x: root.wide - root.round;
-        y: 0;
-    }
-
-    ArcTo {
-        radius-x: root.round;
-        radius-y: root.round;
-        x: root.wide;
-        y: root.round;
-        sweep: true;
     }
 
     LineTo {
         x: root.wide;
-        y: root.tall - root.round;
-    }
-
-    ArcTo {
-        radius-x: root.round;
-        radius-y: root.round;
-        x: root.wide - root.round;
-        y: root.tall;
-        sweep: true;
-    }
-
-    LineTo {
-        x: root.round;
-        y: root.tall;
-    }
-
-    ArcTo {
-        radius-x: root.round;
-        radius-y: root.round;
-        x: 0;
-        y: root.tall - root.round;
-        sweep: true;
-    }
-
-    LineTo {
-        x: 0;
-        y: root.round;
-    }
-
-    ArcTo {
-        radius-x: root.round;
-        radius-y: root.round;
-        x: root.round;
         y: 0;
-        sweep: true;
     }
+
+    LineTo {
+        x: root.wide;
+        y: root.tall;
+    }
+
+    LineTo {
+        x: 0;
+        y: root.tall;
+    }
+
+    Close { }
 }

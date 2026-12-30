@@ -1,4 +1,4 @@
-//! One Click 24. With no arguments it opens the window, drawn with Slint (see `ui`).
+//! Onebox 24. With no arguments it opens the window, drawn with Slint (see `ui`).
 //! `oc24.exe --engine` is the engine: it runs the worlds and their bots, with a tray icon and no
 //! console. `oc24.exe --admin <home> <job...>` is the short-lived elevated helper.
 
@@ -6,11 +6,12 @@
 
 mod ui;
 
-use oc24::app::{Role, check_home, home, parse_role};
+use oc24::app::{OLD_NAME, Role, check_home, home, install, parse_role};
 use oc24::engine::helper::{job_from_args, perform};
 use oc24::engine::{Engine, Request};
 use oc24::error::Error;
 use oc24::log::{Sink, set_sink};
+use oc24::win::focus::OpenWindow;
 use oc24::win::http::WinHttp;
 use oc24::win::pipe::{Handler, PipeServer, pipe_name, wake};
 use oc24::win::process::single_instance;
@@ -19,12 +20,14 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Once};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const FAILED: u8 = 1;
 const REFUSED: u8 = 2;
 /// The spec keeps the last 14 days of logs.
 const LOG_DAYS: u32 = 14;
+/// How long a window may take to close.
+const CLOSING: Duration = Duration::from_secs(5);
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
@@ -32,10 +35,10 @@ fn main() -> ExitCode {
         Role::Window => window(),
         Role::Engine => engine(),
         Role::Admin(args) => admin(&args),
-        Role::Uninstall => match home().and_then(|h| oc24::app::install::uninstall(&h)) {
+        Role::Uninstall => match home().and_then(|h| install::uninstall(&h)) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
-                tray::show_error(&format!("One Click 24 was not removed: {e}"));
+                tray::show_error(&format!("Onebox 24 was not removed: {e}"));
                 ExitCode::from(FAILED)
             }
         },
@@ -48,26 +51,25 @@ fn main() -> ExitCode {
 
 fn window() -> ExitCode {
     if let Ok(home) = home() {
-        use oc24::app::install;
         install::clean_old(&home);
         install::refresh_entry(&home);
         if let Ok(exe) = std::env::current_exe()
             && install::should_offer(&home, &exe)
-            && oc24::win::shell::ask("One Click 24", &format!("Install One Click 24 in {}?\n\nIt gets a Start menu and desktop shortcut and an entry in Settings > Apps to remove it. Choose No to run it from here.", install::app_dir(&home).display()))
+            && oc24::win::shell::ask("Onebox 24", &format!("Install Onebox 24 in {}?\n\nIt gets a Start menu and desktop shortcut and an entry in Settings > Apps to remove it. Choose No to run it from here.", install::app_dir(&home).display()))
         {
             match install::install(&home) {
                 Ok(installed) => {
                     let _ = std::process::Command::new(installed).spawn();
                     return ExitCode::SUCCESS;
                 }
-                Err(e) => tray::show_error(&format!("One Click 24 was not installed: {e}. It runs from here.")),
+                Err(e) => tray::show_error(&format!("Onebox 24 was not installed: {e}. It runs from here.")),
             }
         }
     }
     match one_window() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            tray::show_error(&format!("The One Click 24 window could not open: {e}"));
+            tray::show_error(&format!("The Onebox 24 window could not open: {e}"));
             ExitCode::from(FAILED)
         }
     }
@@ -76,11 +78,34 @@ fn window() -> ExitCode {
 /// Opens the window, or brings the open one to the front. Returns when the window closes; the
 /// engine and its worlds keep running.
 fn one_window() -> Result<(), String> {
-    let Some(_one) = single_instance("oc24-window").map_err(|e| e.to_string())? else {
-        oc24::win::focus::show_titled(ui::TITLE);
-        return Ok(());
-    };
+    let first = || single_instance("oc24-window").map_err(|e| e.to_string());
+    let mut one = first()?;
+    if one.is_none()
+        && let Some(open) = OpenWindow::find(ui::TITLE).or_else(|| OpenWindow::find(OLD_NAME))
+    {
+        if is_older(&open.program) {
+            open.close();
+            let end = Instant::now() + CLOSING;
+            while one.is_none() && Instant::now() < end {
+                std::thread::sleep(Duration::from_millis(50));
+                one = first()?;
+            }
+        }
+        if one.is_none() {
+            open.show();
+        }
+    }
+    let Some(_one) = one else { return Ok(()) };
     ui::run()
+}
+
+/// Whether a window runs from a program that an update moved aside. It goes on showing the app as
+/// it was then, for as long as it is open.
+fn is_older(program: &Path) -> bool {
+    std::env::current_exe().is_ok_and(|me| {
+        let same_folder = program.parent().zip(me.parent()).is_some_and(|(a, b)| a.as_os_str().eq_ignore_ascii_case(b));
+        same_folder && !program.as_os_str().eq_ignore_ascii_case(&me)
+    })
 }
 
 /// The elevated helper: checks the job, then runs it. Exit code 2 means refused, nothing run.
@@ -99,7 +124,7 @@ fn engine() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             oc24::log::line("ENGINE", &format!("Could not start: {e}"));
-            tray::show_error(&format!("One Click 24 could not start: {e}"));
+            tray::show_error(&format!("Onebox 24 could not start: {e}"));
             ExitCode::from(FAILED)
         }
     }
@@ -108,6 +133,7 @@ fn engine() -> ExitCode {
 fn run_engine() -> Result<(), Error> {
     let Some(_guard) = single_instance("oc24-engine")? else { return Ok(()) };
     let home = home()?;
+    install::refresh_entry(&home);
     let logs = home.join("logs");
     std::fs::create_dir_all(&logs).map_err(|e| Error::io("making the logs folder", &e))?;
     set_sink(Sink::Files { dir: logs.clone(), keep_days: LOG_DAYS });

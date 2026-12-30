@@ -2,7 +2,7 @@
 
 import { Theme, Icons } from "theme.slint";
 import { App, Home, Settings, AccountView } from "models.slint";
-import { Words, Small, Para, H1, Avatar, Dot, Btn, IconBtn, Look, Link, Switch, LineInput, Row, Note, Field, FieldList, Group, Buttons, SaveBar } from "widgets.slint";
+import { Words, Small, Para, H1, Avatar, Dot, Btn, IconBtn, Look, Link, Switch, LineInput, Row, Note, Field, FieldList, Group, Plain, Buttons, SaveBar } from "widgets.slint";
 import { Page, StandbyNote } from "home.slint";
 
 component AccountRow inherits Row {
@@ -17,12 +17,11 @@ component AccountRow inherits Row {
 
         Words {
             text: root.account.gamertag;
-            font-weight: 600;
             overflow: elide;
         }
 
         HorizontalLayout {
-            spacing: 7px;
+            spacing: 9px;
             alignment: start;
             cross-axis-alignment: center;
 
@@ -47,6 +46,7 @@ component AccountRow inherits Row {
 
     Btn {
         text: "Bot settings";
+        icon: Icons.sliders;
         clicked => {
             Settings.bot-settings(root.account.id);
         }
@@ -62,20 +62,9 @@ component AccountRow inherits Row {
     }
 }
 
-component First inherits VerticalLayout {
-    in property <string> text;
-
-    padding-top: 12px;
-    padding-bottom: 6px;
-
-    Para {
-        text: root.text;
-    }
-}
-
 export component SettingsPage inherits Page {
     HorizontalLayout {
-        padding-bottom: 18px;
+        padding-bottom: 16px;
 
         H1 {
             text: "Settings";
@@ -85,30 +74,35 @@ export component SettingsPage inherits Page {
     Group {
         heading: "Xbox accounts";
 
-        First {
-            text: "The bot signs in with a second Xbox account, not the one you play with. Friends of that account see your world in their friends list and join from there.";
+        Plain {
+            Para {
+                text: "The bot signs in with a second Xbox account, not the one you play with. Friends of that account see your world in their friends list and join from there.";
+            }
         }
 
         if Settings.accounts.length > 0: VerticalLayout {
-            padding-top: 6px;
-            padding-bottom: 12px;
-            spacing: 8px;
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-bottom: 14px;
+            spacing: 4px;
 
             for account in Settings.accounts: AccountRow {
                 account: account;
             }
         }
 
-        Buttons {
-            padding-bottom: 14px;
+        Plain {
+            padding-top: 0px;
 
-            Btn {
-                text: "Add account";
-                icon: Icons.plus;
-                look: Look.primary;
-                key: "add account";
-                clicked => {
-                    Home.add-account();
+            Buttons {
+                Btn {
+                    text: "Add account";
+                    icon: Icons.plus;
+                    look: Look.primary;
+                    key: "add account";
+                    clicked => {
+                        Home.add-account();
+                    }
                 }
             }
         }
@@ -117,41 +111,43 @@ export component SettingsPage inherits Page {
     Group {
         heading: "Minecraft server";
 
-        First {
-            text: Settings.versions;
-        }
-
-        Buttons {
-            padding-bottom: 14px;
-
-            Btn {
-                text: "Get the newest server";
-                icon: Icons.download;
-                key: "get server";
-                clicked => {
-                    Home.get-server();
-                }
+        Plain {
+            Para {
+                text: Settings.versions;
             }
 
-            Link {
-                text: "Minecraft EULA";
-                clicked => {
-                    App.open-url("https://www.minecraft.net/en-us/eula");
+            Buttons {
+                spacing: 16px;
+
+                Btn {
+                    text: "Get the newest server";
+                    icon: Icons.download;
+                    look: Look.light;
+                    key: "get server";
+                    clicked => {
+                        Home.get-server();
+                    }
+                }
+
+                Link {
+                    text: "Minecraft EULA";
+                    clicked => {
+                        App.open-url("https://www.minecraft.net/en-us/eula");
+                    }
                 }
             }
         }
     }
 
     setup := VerticalLayout {
-        padding-bottom: Settings.setup-dirty ? 26px : 0px;
+        padding-bottom: Settings.setup-dirty ? 16px : 0px;
 
         Group {
             heading: "New worlds start with";
-            padding-bottom: Settings.setup-dirty ? 0px : 26px;
+            padding-bottom: Settings.setup-dirty ? 8px : 16px;
 
             if Settings.setup-error != "": VerticalLayout {
-                padding-top: 10px;
-                padding-bottom: 10px;
+                padding: 12px;
 
                 Note {
                     kind: "error";
@@ -183,43 +179,50 @@ export component SettingsPage inherits Page {
     Group {
         heading: "CurseForge";
 
-        First {
-            text: "Finding mods and maps needs a free CurseForge API key. Make one at console.curseforge.com, then paste it here. It stays encrypted on this PC.";
-        }
-
-        Buttons {
-            padding-bottom: 14px;
-
-            LineInput {
-                width: 320px;
-                text <=> Settings.key;
-                placeholder: "Paste a new key";
-                kind: InputType.password;
-                accepted => {
-                    Settings.save-key();
-                }
+        Plain {
+            Para {
+                text: "Finding mods and maps needs a free CurseForge API key. Make one at console.curseforge.com, then paste it here. It stays encrypted on this PC.";
             }
 
-            Btn {
-                text: "Save key";
-                look: Look.primary;
-                key: "save key";
-                clicked => {
-                    Settings.save-key();
-                }
-            }
+            Buttons {
+                spacing: 4px;
 
-            Btn {
-                text: "Remove key";
-                clicked => {
-                    Settings.remove-key();
+                LineInput {
+                    width: 340px;
+                    text <=> Settings.key;
+                    placeholder: "Paste a new key";
+                    kind: InputType.password;
+                    accepted => {
+                        Settings.save-key();
+                    }
                 }
-            }
 
-            Link {
-                text: "console.curseforge.com";
-                clicked => {
-                    App.open-url("https://console.curseforge.com/");
+                Btn {
+                    text: "Save key";
+                    look: Look.primary;
+                    key: "save key";
+                    clicked => {
+                        Settings.save-key();
+                    }
+                }
+
+                Btn {
+                    text: "Remove key";
+                    look: Look.light;
+                    clicked => {
+                        Settings.remove-key();
+                    }
+                }
+
+                HorizontalLayout {
+                    padding-left: 12px;
+
+                    Link {
+                        text: "console.curseforge.com";
+                        clicked => {
+                            App.open-url("https://console.curseforge.com/");
+                        }
+                    }
                 }
             }
         }
@@ -262,10 +265,11 @@ export component SettingsPage inherits Page {
             copy-note: true;
 
             HorizontalLayout {
-                spacing: 8px;
+                spacing: 4px;
 
                 if Settings.backup-folder != "": Btn {
                     text: "Use the app's folder";
+                    look: Look.light;
                     key: "usual backup folder";
                     clicked => {
                         Settings.usual-backup-folder();
@@ -275,6 +279,7 @@ export component SettingsPage inherits Page {
                 Btn {
                     text: "Change…";
                     icon: Icons.folder;
+                    look: Look.light;
                     key: "backup folder";
                     clicked => {
                         Settings.pick-backup-folder();
@@ -290,6 +295,7 @@ export component SettingsPage inherits Page {
             Btn {
                 text: "Check my network";
                 icon: Icons.globe;
+                look: Look.light;
                 key: "network";
                 clicked => {
                     Settings.check-network();
@@ -301,11 +307,11 @@ export component SettingsPage inherits Page {
             label: "App folder";
             note: Settings.home;
             copy-note: true;
-            last: !App.standby;
 
             Btn {
                 text: "Open";
                 icon: Icons.folder;
+                look: Look.light;
                 clicked => {
                     App.open-folder(Settings.home);
                 }
@@ -313,8 +319,7 @@ export component SettingsPage inherits Page {
         }
 
         if App.standby: VerticalLayout {
-            padding-top: 10px;
-            padding-bottom: 10px;
+            padding: 12px;
 
             StandbyNote { }
         }
@@ -323,54 +328,55 @@ export component SettingsPage inherits Page {
     Group {
         heading: "Updates";
 
-        First {
-            text: "This is One Click 24 " + Settings.version + ". It is free software under the GPL-3.0 license.";
-        }
+        Plain {
+            VerticalLayout {
+                Para {
+                    text: "This is Onebox 24 " + Settings.version + ". It is free software under the GPL-3.0 license.";
+                }
 
-        if Settings.update-text != "": VerticalLayout {
-            padding-bottom: 6px;
-
-            Para {
-                text: Settings.update-text;
-                color: Theme.text;
-            }
-        }
-
-        Buttons {
-            padding-bottom: 14px;
-
-            if Settings.update-ready: Btn {
-                text: "Restart to update";
-                icon: Icons.restart;
-                look: Look.primary;
-                key: "update";
-                clicked => {
-                    Settings.apply-update();
+                if Settings.update-text != "": Para {
+                    text: Settings.update-text;
+                    color: Theme.text;
                 }
             }
 
-            if !Settings.update-ready && Settings.update != "": Btn {
-                text: "Download " + Settings.update;
-                icon: Icons.download;
-                look: Look.primary;
-                key: "update";
-                clicked => {
-                    Settings.download-update();
-                }
-            }
+            Buttons {
+                spacing: 16px;
 
-            if !Settings.update-ready && Settings.update == "": Btn {
-                text: "Check for updates";
-                key: "update";
-                clicked => {
-                    Settings.check-update();
+                if Settings.update-ready: Btn {
+                    text: "Restart to update";
+                    icon: Icons.restart;
+                    look: Look.primary;
+                    key: "update";
+                    clicked => {
+                        Settings.apply-update();
+                    }
                 }
-            }
 
-            Link {
-                text: "Source code";
-                clicked => {
-                    App.open-url("https://github.com/abusoof/openmine");
+                if !Settings.update-ready && Settings.update != "": Btn {
+                    text: "Download " + Settings.update;
+                    icon: Icons.download;
+                    look: Look.primary;
+                    key: "update";
+                    clicked => {
+                        Settings.download-update();
+                    }
+                }
+
+                if !Settings.update-ready && Settings.update == "": Btn {
+                    text: "Check for updates";
+                    look: Look.light;
+                    key: "update";
+                    clicked => {
+                        Settings.check-update();
+                    }
+                }
+
+                Link {
+                    text: "Source code";
+                    clicked => {
+                        App.open-url("https://github.com/abusoof/onebox-24");
+                    }
                 }
             }
         }

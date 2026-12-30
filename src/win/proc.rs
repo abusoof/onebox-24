@@ -55,7 +55,9 @@ pub fn running_exe_paths(name: &str) -> Result<Vec<(u32, PathBuf)>> {
     Ok(found)
 }
 
-fn image_path(pid: u32) -> Option<PathBuf> {
+/// The program file a process runs from, by the name the file has now: one that an update moved
+/// aside has its new name here.
+pub fn image_path(pid: u32) -> Option<PathBuf> {
     // SAFETY: plain call; a null result is checked.
     let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
     if process.is_null() {

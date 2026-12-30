@@ -113,16 +113,16 @@ pub fn save_jpeg_from(source: &Path, target: &Path, max_side: u32, background: u
     written
 }
 
-/// The middle square of a picture file, `side` pixels wide, as premultiplied 0xAARRGGBB.
-pub fn square(path: &Path, side: u32) -> Result<Vec<u32>> {
+/// The middle of a picture file, made to fill `width` x `height`, as premultiplied 0xAARRGGBB.
+pub fn cover(path: &Path, width: u32, height: u32) -> Result<Vec<u32>> {
     let wic = Wic::new()?;
     let picture = wic.load(path)?;
     let (w, h) = size(&picture)?;
-    if w == 0 || h == 0 || side == 0 {
+    if w == 0 || h == 0 || width == 0 || height == 0 {
         return Err(Error::Invalid("The picture is empty.".into()));
     }
-    let scale = side as f64 / w.min(h) as f64;
-    let (nw, nh) = (((w as f64 * scale).round() as u32).max(side), ((h as f64 * scale).round() as u32).max(side));
+    let scale = (width as f64 / w as f64).max(height as f64 / h as f64);
+    let (nw, nh) = (((w as f64 * scale).round() as u32).max(width), ((h as f64 * scale).round() as u32).max(height));
     let mut raw = std::ptr::null_mut();
     // SAFETY: IWICImagingFactory::CreateBitmapScaler, slot 11.
     check(unsafe { call!(wic.0, 11, fn(*mut *mut c_void) -> i32, &mut raw) }, "CreateBitmapScaler")?;
@@ -130,11 +130,11 @@ pub fn square(path: &Path, side: u32) -> Result<Vec<u32>> {
     let way = if scale < 1.0 { FANT } else { LINEAR };
     // SAFETY: IWICBitmapScaler::Initialize, slot 8: source, size, interpolation.
     check(unsafe { call!(scaler, 8, fn(*mut c_void, u32, u32, u32) -> i32, picture.as_raw(), nw, nh, way) }, "Scaler.Initialize")?;
-    let middle = [((nw - side) / 2) as i32, ((nh - side) / 2) as i32, side as i32, side as i32];
-    let mut bytes = vec![0u8; (side * side * 4) as usize];
+    let middle = [((nw - width) / 2) as i32, ((nh - height) / 2) as i32, width as i32, height as i32];
+    let mut bytes = vec![0u8; (width * height * 4) as usize];
     // SAFETY: IWICBitmapSource::CopyPixels, slot 7; a WICRect inside the picture, and a buffer of
-    // `side` rows of `side * 4` bytes.
-    let hr = unsafe { call!(scaler, 7, fn(*const [i32; 4], u32, u32, *mut u8) -> i32, &middle, side * 4, bytes.len() as u32, bytes.as_mut_ptr()) };
+    // `height` rows of `width * 4` bytes.
+    let hr = unsafe { call!(scaler, 7, fn(*const [i32; 4], u32, u32, *mut u8) -> i32, &middle, width * 4, bytes.len() as u32, bytes.as_mut_ptr()) };
     check(hr, "CopyPixels")?;
     Ok(bytes.as_chunks::<4>().0.iter().map(|p| u32::from_le_bytes(*p)).collect())
 }

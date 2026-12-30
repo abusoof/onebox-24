@@ -7,6 +7,10 @@ pub mod install;
 use crate::error::{Error, Result};
 use std::path::{Component, Path, PathBuf};
 
+/// What the app was called before 0.5.1. A PC that had it then still knows it by this name: its
+/// logon task, its firewall rules, and a window that is still open.
+pub const OLD_NAME: &str = "One Click 24";
+
 /// What `oc24.exe` was started to be.
 #[derive(Debug, PartialEq)]
 pub enum Role {

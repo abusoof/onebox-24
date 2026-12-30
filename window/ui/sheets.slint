@@ -2,21 +2,72 @@
 
 import { Theme, Icons } from "theme.slint";
 import { App, Confirm, Ask, WorldForm, Findings, SignIn, BotForm, Home } from "models.slint";
-import { Words, Small, Para, H2, Copyable, Icon, Spinner, Btn, IconBtn, Look, Press, Switch, LineInput, NumberInput, Select, Card, Row, Note, Field, Gap, Scroller } from "widgets.slint";
+import { Words, Small, Para, Copyable, Icon, Spinner, Btn, IconBtn, Look, Press, Switch, LineInput, NumberInput, Select, Card, Panel, Row, Note, Field, Gap, Scroller } from "widgets.slint";
 
-// The panel of a dialog. When there is more in it than the window has room for, it scrolls.
+// The strip at the top of a dialog: its name in the middle, the cross at the right.
+export component SheetHead inherits Rectangle {
+    in property <string> text;
+    in property <bool> closes: true;
+
+    vertical-stretch: 0;
+    background: Theme.card;
+
+    Rectangle {
+        y: 0;
+        height: 2px;
+        background: Theme.line;
+    }
+
+    Rectangle {
+        y: parent.height - 2px;
+        height: 2px;
+        background: Theme.edge;
+    }
+
+    HorizontalLayout {
+        padding-left: 56px;
+        padding-right: 56px;
+        padding-top: 14px;
+        padding-bottom: 14px;
+
+        Words {
+            text: root.text;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+
+    if root.closes: IconBtn {
+        x: parent.width - self.width - 5px;
+        icon: Icons.cross;
+        tip: "Close";
+        clicked => {
+            App.close-sheet();
+        }
+    }
+}
+
+// The panel of a dialog: its name, what is in it, and its two buttons. When there is more in it
+// than the window has room for, the middle scrolls.
 export component Frame inherits Rectangle {
     in property <length> wide: 560px;
+    in property <string> heading;
+    in property <bool> closes: true;
+    in property <length> around: 22px;
+    in property <string> cancel: "Cancel";
+    in property <string> ok; // empty: no buttons
+    in property <bool> danger;
+    in property <string> key;
+    callback done();
+
+    property <length> foot: root.ok != "" ? 76px : 0px;
+    property <length> each: (root.width - 48px) / 2; // of its two buttons
 
     width: min(root.wide, App.window-width - 48px);
-    height: min(inside.preferred-height + 2px, App.window-height - 48px);
+    height: min(head.preferred-height + inside.preferred-height + root.foot + 4px, App.window-height - 48px);
     background: Theme.panel;
-    border-width: 1px;
-    border-color: Theme.line-2;
-    border-radius: 14px;
-    drop-shadow-color: Theme.shadow;
-    drop-shadow-blur: 32px;
-    drop-shadow-offset-y: 12px;
+    border-width: 2px;
+    border-color: Theme.edge;
     forward-focus: quiet;
 
     // A click beside the controls stays in the dialog.
@@ -31,170 +82,144 @@ export component Frame inherits Rectangle {
         focus-on-tab-navigation: false;
     }
 
+    head := SheetHead {
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: self.preferred-height;
+        text: root.heading;
+        closes: root.closes;
+    }
+
     Scroller {
-        x: 1px;
-        y: 1px;
-        width: parent.width - 2px;
-        height: parent.height - 2px;
+        x: 2px;
+        y: head.height + 2px;
+        width: parent.width - 4px;
+        height: parent.height - head.height - root.foot - 4px;
 
         inside := VerticalLayout {
-            padding: 22px;
+            padding: root.around;
             alignment: start;
 
             @children
         }
     }
-}
 
-export component SheetHead inherits HorizontalLayout {
-    in property <string> text;
+    if root.ok != "": Rectangle {
+        x: 2px;
+        y: parent.height - self.height - 2px;
+        width: parent.width - 4px;
+        height: root.foot;
+        background: Theme.card;
 
-    spacing: 12px;
-    cross-axis-alignment: center;
+        Rectangle {
+            y: 0;
+            height: 2px;
+            background: Theme.edge;
+        }
 
-    H2 {
-        horizontal-stretch: 1;
-        text: root.text;
-        wrap: word-wrap;
-    }
+        Rectangle {
+            y: 2px;
+            height: 2px;
+            background: Theme.line;
+        }
 
-    IconBtn {
-        icon: Icons.cross;
-        tip: "Close";
-        clicked => {
-            App.close-sheet();
+        HorizontalLayout {
+            y: 14px;
+            height: 48px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 4px;
+
+            Btn {
+                width: root.each;
+                text: root.cancel;
+                look: Look.light;
+                clicked => {
+                    App.close-sheet();
+                }
+            }
+
+            Btn {
+                width: root.each;
+                text: root.ok;
+                look: root.danger ? Look.danger : Look.primary;
+                key: root.key;
+                clicked => {
+                    root.done();
+                }
+            }
         }
     }
 }
 
-component Actions inherits HorizontalLayout {
-    in property <string> cancel: "Cancel";
-    in property <string> ok;
-    in property <bool> danger;
-    in property <string> key;
-    in property <length> letters: 14px;
-    callback done();
-
-    padding-top: 20px;
-    spacing: 8px;
-    alignment: end;
-
-    Btn {
-        text: root.cancel;
-        letters: root.letters;
-        clicked => {
-            App.close-sheet();
-        }
-    }
-
-    Btn {
-        text: root.ok;
-        letters: root.letters;
-        look: root.danger ? Look.solid-danger : Look.primary;
-        key: root.key;
-        clicked => {
-            root.done();
-        }
-    }
-}
-
-// The two small dialogs, with small letters: a yes or no, and one line of text.
+// The two small dialogs: a yes or no, and one line of text.
 export component ConfirmSheet inherits Frame {
-    wide: 440px;
+    wide: 460px;
+    heading: Confirm.heading;
+    closes: false;
+    cancel: Confirm.cancel;
+    ok: Confirm.ok;
+    danger: Confirm.danger;
     init => {
         self.focus();
     }
-
-    H2 {
-        text: Confirm.heading;
-        wrap: word-wrap;
-    }
-
-    Gap {
-        size: 6px;
+    done => {
+        Confirm.yes();
     }
 
     Para {
         text: Confirm.text;
-        font-size: 12.5px;
-    }
-
-    Actions {
-        cancel: Confirm.cancel;
-        ok: Confirm.ok;
-        danger: Confirm.danger;
-        letters: 12.5px;
-        done => {
-            Confirm.yes();
-        }
+        color: Theme.text;
     }
 }
 
 export component AskSheet inherits Frame {
-    wide: 440px;
+    wide: 460px;
+    heading: Ask.heading;
+    closes: false;
+    ok: Ask.ok;
     init => {
         line.focus();
     }
-
-    H2 {
-        text: Ask.heading;
-        wrap: word-wrap;
+    done => {
+        Ask.done(Ask.value);
     }
 
     if Ask.note != "": VerticalLayout {
-        padding-top: 6px;
-        padding-bottom: 6px;
+        padding-bottom: 14px;
 
         Para {
             text: Ask.note;
-            font-size: 12.5px;
         }
     }
 
-    HorizontalLayout {
-        padding-top: 11px;
-        padding-bottom: 11px;
-        spacing: 16px;
-        cross-axis-alignment: center;
+    VerticalLayout {
+        spacing: 4px;
 
         Words {
-            horizontal-stretch: 1;
             text: Ask.label;
-            font-size: 12.5px;
         }
 
         line := LineInput {
-            width: 280px;
-            letters: 12.5px;
             text <=> Ask.value;
             accepted => {
                 Ask.done(Ask.value);
             }
         }
     }
-
-    Actions {
-        ok: Ask.ok;
-        letters: 12.5px;
-        done => {
-            Ask.done(Ask.value);
-        }
-    }
 }
 
-component Choice inherits Rectangle {
+component Choice inherits Card {
+    in property <length> side; // how wide it is
     in property <image> icon;
     in property <string> heading;
     in property <string> words;
     in property <bool> enabled: true;
     callback clicked();
 
-    horizontal-stretch: 1;
-    preferred-width: 0;
-    background: Theme.card;
-    border-width: 1px;
-    border-color: press.has-hover ? Theme.green : Theme.line;
-    border-radius: 10px;
+    width: root.side;
+    lit: press.has-hover;
     opacity: root.enabled ? 1 : 0.45;
 
     accessible-role: button;
@@ -207,7 +232,6 @@ component Choice inherits Rectangle {
     press := Press {
         width: 100%;
         height: 100%;
-        corner: 10px;
         enabled: root.enabled;
         clicked => {
             root.clicked();
@@ -215,27 +239,28 @@ component Choice inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding: 15px;
-        spacing: 12px;
+        padding: 14px;
+        spacing: 14px;
+        cross-axis-alignment: center;
 
-        VerticalLayout {
-            padding-top: 2px;
-            alignment: start;
+        Rectangle {
+            width: 48px;
+            height: 48px;
+            background: Theme.panel;
+            border-width: 2px;
+            border-color: Theme.edge;
 
             Icon {
                 source: root.icon;
-                ink: Theme.green;
+                ink: Theme.good;
             }
         }
 
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 3px;
-            alignment: start;
 
             Words {
                 text: root.heading;
-                font-weight: 700;
             }
 
             Small {
@@ -248,19 +273,19 @@ component Choice inherits Rectangle {
 
 export component AddWorldSheet inherits Frame {
     property <bool> ready: Home.version != "";
+    property <length> each: (self.width - 32px) / 2;
 
+    wide: 640px;
+    heading: "Add a world";
+    around: 12px;
     init => {
         self.focus();
     }
 
-    SheetHead {
-        text: "Add a world";
-    }
+    VerticalLayout {
+        spacing: 4px;
 
-    if !root.ready: VerticalLayout {
-        padding-top: 10px;
-
-        Note {
+        if !root.ready: Note {
             text: "Get the Minecraft server first.";
 
             Btn {
@@ -273,19 +298,12 @@ export component AddWorldSheet inherits Frame {
                 }
             }
         }
-    }
-
-    Gap {
-        size: 14px;
-    }
-
-    VerticalLayout {
-        spacing: 10px;
 
         HorizontalLayout {
-            spacing: 10px;
+            spacing: 4px;
 
             Choice {
+                side: root.each;
                 icon: Icons.plus;
                 heading: "New world";
                 words: "A fresh world to explore.";
@@ -296,6 +314,7 @@ export component AddWorldSheet inherits Frame {
             }
 
             Choice {
+                side: root.each;
                 icon: Icons.file;
                 heading: "From a file";
                 words: "A .mcworld file you have.";
@@ -307,9 +326,10 @@ export component AddWorldSheet inherits Frame {
         }
 
         HorizontalLayout {
-            spacing: 10px;
+            spacing: 4px;
 
             Choice {
+                side: root.each;
                 icon: Icons.globe;
                 heading: "Download a map";
                 words: "Skyblock, parkour, adventure and more.";
@@ -320,6 +340,7 @@ export component AddWorldSheet inherits Frame {
             }
 
             Choice {
+                side: root.each;
                 icon: Icons.folder;
                 heading: "My server folder";
                 words: "A Bedrock server you already run.";
@@ -332,26 +353,30 @@ export component AddWorldSheet inherits Frame {
 }
 
 export component WorldFormSheet inherits Frame {
+    heading: WorldForm.heading;
+    around: 12px;
+    ok: WorldForm.ok;
+    key: "world form";
     init => {
         name.focus();
     }
-
-    SheetHead {
-        text: WorldForm.heading;
-    }
-
-    Gap {
-        size: 14px;
+    done => {
+        WorldForm.submit();
     }
 
     if WorldForm.source != "": VerticalLayout {
-        padding-bottom: 10px;
+        padding-bottom: 12px;
         spacing: 10px;
 
-        Copyable {
-            text: WorldForm.source;
-            color: Theme.muted;
-            font-size: 12.5px;
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            padding-top: 6px;
+
+            Copyable {
+                text: WorldForm.source;
+                color: Theme.muted;
+            }
         }
 
         Note {
@@ -360,68 +385,64 @@ export component WorldFormSheet inherits Frame {
         }
     }
 
-    Field {
-        label: "Name";
+    Panel {
+        Field {
+            label: "Name";
 
-        name := LineInput {
-            width: 280px;
-            text <=> WorldForm.name;
-            accepted => {
-                WorldForm.submit();
+            name := LineInput {
+                width: 300px;
+                text <=> WorldForm.name;
+                accepted => {
+                    WorldForm.submit();
+                }
             }
         }
-    }
 
-    Field {
-        label: "Server version";
+        Field {
+            label: "Server version";
 
-        Select {
-            width: 280px;
-            options: WorldForm.versions;
-            index: WorldForm.version;
-            picked(index) => {
-                WorldForm.version = index;
+            Select {
+                width: 300px;
+                options: WorldForm.versions;
+                index: WorldForm.version;
+                picked(index) => {
+                    WorldForm.version = index;
+                }
             }
-        }
-    }
-
-    Actions {
-        ok: WorldForm.ok;
-        key: "world form";
-        done => {
-            WorldForm.submit();
         }
     }
 }
 
 export component FindingsSheet inherits Frame {
+    wide: 640px;
+    heading: "Can friends join?";
+    around: 12px;
     init => {
         self.focus();
     }
 
-    SheetHead {
-        text: "Can friends join?";
-    }
+    VerticalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: 4px;
+        padding-bottom: 12px;
 
-    Gap {
-        size: 14px;
-    }
-
-    Para {
-        text: "What could stop a friend from joining, worst first.";
-    }
-
-    Gap {
-        size: 12px;
+        Para {
+            text: "What could stop a friend from joining, worst first.";
+        }
     }
 
     VerticalLayout {
-        spacing: 8px;
+        spacing: 4px;
 
         for finding in Findings.list: Row {
-            Icon {
-                source: finding.ok ? Icons.check : Icons.warn;
-                ink: finding.ok ? Theme.green : Theme.amber;
+            Rectangle {
+                width: 48px;
+
+                Icon {
+                    source: finding.ok ? Icons.check : Icons.warn;
+                    ink: finding.ok ? Theme.good : Theme.amber;
+                }
             }
 
             VerticalLayout {
@@ -429,7 +450,6 @@ export component FindingsSheet inherits Frame {
 
                 Words {
                     text: finding.title;
-                    font-weight: 700;
                     wrap: word-wrap;
                 }
 
@@ -449,24 +469,16 @@ export component FindingsSheet inherits Frame {
 }
 
 export component SignInSheet inherits Frame {
+    heading: "Sign in the bot's Xbox account";
     init => {
         self.focus();
     }
 
-    SheetHead {
-        text: "Sign in the bot's Xbox account";
-    }
-
-    Gap {
-        size: 14px;
-    }
-
     VerticalLayout {
-        padding-left: 6px;
         spacing: 12px;
 
         HorizontalLayout {
-            spacing: 5px;
+            spacing: 8px;
             alignment: start;
             cross-axis-alignment: center;
 
@@ -476,7 +488,7 @@ export component SignInSheet inherits Frame {
 
             Copyable {
                 text: SignIn.uri;
-                font-weight: 700;
+                font-size: 16px;
                 single-line: true;
                 wrap: no-wrap;
             }
@@ -492,7 +504,7 @@ export component SignInSheet inherits Frame {
         }
 
         HorizontalLayout {
-            spacing: 5px;
+            spacing: 8px;
             alignment: start;
             cross-axis-alignment: center;
 
@@ -501,20 +513,19 @@ export component SignInSheet inherits Frame {
             }
 
             Rectangle {
-                width: code.preferred-width + 22px;
-                height: 32px;
-                border-radius: 6px;
+                width: code.preferred-width + 30px;
+                height: 40px;
                 background: Theme.log;
+                border-width: 2px;
+                border-color: Theme.edge;
 
                 code := Copyable {
-                    x: 10px;
+                    x: 14px;
                     width: self.preferred-width + 2px;
                     height: 100%;
                     vertical-alignment: center;
                     text: SignIn.code;
-                    font-family: Theme.mono;
-                    font-size: 18px;
-                    font-weight: 700;
+                    font-size: 20px;
                     letter-spacing: 2px;
                     single-line: true;
                     wrap: no-wrap;
@@ -538,17 +549,15 @@ export component SignInSheet inherits Frame {
     }
 
     Gap {
-        size: 14px;
+        size: 18px;
     }
 
     if SignIn.error == "": HorizontalLayout {
-        spacing: 6px;
+        spacing: 12px;
         alignment: start;
         cross-axis-alignment: center;
 
-        Spinner {
-            ink: Theme.muted;
-        }
+        Spinner { }
 
         Words {
             text: "Waiting for you to sign in…";
@@ -563,96 +572,90 @@ export component SignInSheet inherits Frame {
 }
 
 export component BotSheet inherits Frame {
+    wide: 640px;
+    heading: "Bot settings: " + BotForm.gamertag;
+    around: 12px;
+    ok: "Save";
+    key: "bot settings";
     init => {
         host.focus();
     }
-
-    SheetHead {
-        text: "Bot settings: " + BotForm.gamertag;
+    done => {
+        BotForm.save();
     }
 
-    Gap {
-        size: 14px;
-    }
+    Panel {
+        Field {
+            label: "Host name";
+            note: "Empty: the name the server gives.";
 
-    Field {
-        label: "Host name";
-        note: "Empty: the name the server gives.";
-
-        host := LineInput {
-            width: 280px;
-            text <=> BotForm.host-name;
-            placeholder: "From the server";
-            accepted => {
-                BotForm.save();
+            host := LineInput {
+                width: 290px;
+                text <=> BotForm.host-name;
+                placeholder: "From the server";
+                accepted => {
+                    BotForm.save();
+                }
             }
         }
-    }
 
-    Field {
-        label: "World name";
-        note: "Empty: the name the server gives.";
+        Field {
+            label: "World name";
+            note: "Empty: the name the server gives.";
 
-        LineInput {
-            width: 280px;
-            text <=> BotForm.world-name;
-            placeholder: "From the server";
-            accepted => {
-                BotForm.save();
+            LineInput {
+                width: 290px;
+                text <=> BotForm.world-name;
+                placeholder: "From the server";
+                accepted => {
+                    BotForm.save();
+                }
             }
         }
-    }
 
-    Field {
-        label: "Update the friends list every (seconds)";
+        Field {
+            label: "Update the friends list every (seconds)";
 
-        NumberInput {
-            text <=> BotForm.every;
-            low: 20;
+            NumberInput {
+                text <=> BotForm.every;
+                low: 20;
+            }
         }
-    }
 
-    Field {
-        label: "Accept friend requests by itself";
-
-        Switch {
-            checked: BotForm.accept-friends;
+        Field {
             label: "Accept friend requests by itself";
-            toggled(on) => {
-                BotForm.accept-friends = on;
+
+            Switch {
+                checked: BotForm.accept-friends;
+                label: "Accept friend requests by itself";
+                toggled(on) => {
+                    BotForm.accept-friends = on;
+                }
             }
         }
-    }
 
-    Field {
-        label: "Hide old sessions";
-
-        Switch {
-            checked: BotForm.hide-old;
+        Field {
             label: "Hide old sessions";
-            toggled(on) => {
-                BotForm.hide-old = on;
+
+            Switch {
+                checked: BotForm.hide-old;
+                label: "Hide old sessions";
+                toggled(on) => {
+                    BotForm.hide-old = on;
+                }
             }
         }
-    }
 
-    Field {
-        label: "Allow IPv6";
-
-        Switch {
-            checked: BotForm.ipv6;
+        Field {
             label: "Allow IPv6";
-            toggled(on) => {
-                BotForm.ipv6 = on;
-            }
-        }
-    }
 
-    Actions {
-        ok: "Save";
-        key: "bot settings";
-        done => {
-            BotForm.save();
+            Switch {
+                checked: BotForm.ipv6;
+                label: "Allow IPv6";
+                toggled(on) => {
+                    BotForm.ipv6 = on;
+                }
+            }
         }
     }
 }

@@ -2,7 +2,7 @@
 
 import { Theme, Icons } from "theme.slint";
 import { App, Mods, ModView, SectionView, InstallView } from "models.slint";
-import { Words, Small, Para, H2, Icon, Spinner, Picture, Btn, IconBtn, Look, Switch, Card, Row, Note, Empty, Tag, Tip, Gap, Dashes, Press } from "widgets.slint";
+import { Words, Small, H2, Icon, Spinner, Picture, Btn, IconBtn, Look, Switch, Card, Note, Empty, Tag, Tip, Heading, Press } from "widgets.slint";
 
 component Arrow inherits Rectangle {
     in property <image> icon;
@@ -11,9 +11,8 @@ component Arrow inherits Rectangle {
     callback clicked();
 
     width: 28px;
-    height: 18px;
-    border-radius: 6px;
-    background: press.has-hover ? Theme.card-2 : transparent;
+    height: 17px;
+    background: press.has-hover ? #ffffff1f : transparent;
     opacity: root.enabled ? 1 : 0.25;
     forward-focus: press;
 
@@ -25,7 +24,6 @@ component Arrow inherits Rectangle {
     }
 
     Icon {
-        side: 16px;
         source: root.icon;
         ink: press.has-hover ? Theme.text : Theme.muted;
     }
@@ -33,7 +31,6 @@ component Arrow inherits Rectangle {
     press := Press {
         width: 100%;
         height: 100%;
-        corner: 6px;
         enabled: root.enabled;
         tip: root.tip;
         clicked => {
@@ -42,7 +39,7 @@ component Arrow inherits Rectangle {
     }
 }
 
-component ModRow inherits Rectangle {
+component ModRow inherits Card {
     in property <ModView> mod;
     in property <string> kind; // its section
     in property <image> glyph;
@@ -50,19 +47,14 @@ component ModRow inherits Rectangle {
     in property <length> top; // where its section's list starts, in the window
     callback near(y: length); // dragged at this height of the window
 
-    background: root.mod.moving ? Theme.card-2 : Theme.card;
-    border-width: 1px;
-    border-color: root.mod.moving ? Theme.green : Theme.line;
-    border-radius: 10px;
-    drop-shadow-blur: root.mod.moving ? 32px : 0px;
-    drop-shadow-offset-y: root.mod.moving ? 12px : 0px;
-    drop-shadow-color: root.mod.moving ? Theme.shadow : transparent;
+    lit: root.mod.moving;
+    border-color: root.mod.moving ? #ffffff : Theme.edge;
 
     // It is dragged by its number and its picture. The arrows stand above this.
     if root.many: Rectangle {
-        x: 9px;
-        width: 80px;
-        height: 50px;
+        x: 8px;
+        width: 88px;
+        height: 52px;
 
         grip := TouchArea {
             property <length> at: self.absolute-position.y + self.mouse-y;
@@ -90,18 +82,17 @@ component ModRow inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 13px;
-        padding-right: 13px;
+        padding-left: 10px;
+        padding-right: 10px;
         spacing: 12px;
         cross-axis-alignment: center;
 
         if root.many: Rectangle {
-            width: 20px;
-            height: 40px;
+            width: 28px;
+            height: 54px;
 
             up := Arrow {
-                x: -4px;
-                y: -5px;
+                y: 0;
                 icon: Icons.up;
                 tip: "Move up";
                 enabled: root.mod.number > 1;
@@ -113,18 +104,16 @@ component ModRow inherits Rectangle {
                 }
             }
 
-            Words {
-                y: 13px;
-                height: 14px;
+            Small {
+                y: 17px;
+                width: 100%;
+                height: 20px;
+                horizontal-alignment: center;
                 text: root.mod.number;
-                color: Theme.muted;
-                font-size: 12.5px;
-                font-weight: 700;
             }
 
             down := Arrow {
-                x: -4px;
-                y: 27px;
+                y: 37px;
                 icon: Icons.down;
                 tip: "Move down";
                 enabled: !root.mod.last;
@@ -141,7 +130,7 @@ component ModRow inherits Rectangle {
             source: root.mod.picture;
             has: root.mod.has-picture;
             icon: root.glyph;
-            ink: root.kind == "mod" ? Theme.green : Theme.muted;
+            ink: root.kind == "mod" ? Theme.good : Theme.muted;
             opacity: root.mod.on ? 1 : 0.5;
         }
 
@@ -151,35 +140,38 @@ component ModRow inherits Rectangle {
 
             words := VerticalLayout {
                 HorizontalLayout {
-                    spacing: 8px;
+                    spacing: 10px;
                     alignment: start;
                     cross-axis-alignment: center;
 
                     Words {
+                        height: 20px;
                         text: root.mod.title;
-                        font-weight: 600;
                         overflow: elide;
-                        opacity: root.mod.on ? 1 : 0.5;
+                        opacity: root.mod.on ? 1 : 0.6;
                     }
 
                     if root.mod.tag != "": Tag {
                         kind: root.mod.tag;
-                        opacity: root.mod.on ? 1 : 0.5;
+                        opacity: root.mod.on ? 1 : 0.6;
                     }
                 }
 
                 if root.mod.about != "": Small {
+                    height: 20px;
                     text: root.mod.about;
                     overflow: elide;
                 }
 
                 if root.mod.covered != "": Small {
+                    height: 20px;
                     text: root.mod.covered;
                     color: Theme.amber;
                     overflow: elide;
                 }
 
                 for note in root.mod.notes: Small {
+                    height: 20px;
                     text: note;
                     color: Theme.amber;
                     overflow: elide;
@@ -205,7 +197,7 @@ component ModRow inherits Rectangle {
         }
 
         if root.mod.has-settings: Btn {
-            width: 98px;
+            least: 122px;
             text: "Settings";
             icon: Icons.sliders;
             small: true;
@@ -216,7 +208,7 @@ component ModRow inherits Rectangle {
         }
 
         if !root.mod.has-settings: Small {
-            width: 98px;
+            width: 122px;
             horizontal-alignment: center;
             text: "No settings";
             color: Theme.faint;
@@ -242,45 +234,33 @@ component ModRow inherits Rectangle {
             }
         }
     }
-
 }
 
-component InstallRow inherits Rectangle {
+component InstallRow inherits Card {
     in property <InstallView> install;
     property <bool> failed: root.install.state == "failed";
 
     vertical-stretch: 0;
-    background: Theme.card;
-    border-width: root.failed ? 1px : 0px;
-    border-color: #f0605a73;
-    border-radius: 10px;
-
-    if !root.failed: Dashes {
-        width: 100%;
-        height: 100%;
-    }
+    border-color: root.failed ? Theme.danger : Theme.edge;
 
     HorizontalLayout {
-        padding-left: 13px;
-        padding-right: 13px;
-        padding-top: 11px;
-        padding-bottom: 11px;
+        padding: 10px;
         spacing: 12px;
         cross-axis-alignment: center;
 
         if root.install.state == "running": Rectangle {
-            width: 40px;
-            height: 40px;
-            border-radius: 9px;
-            background: Theme.card-2;
+            width: 48px;
+            height: 48px;
+            background: Theme.panel;
+            border-width: 2px;
+            border-color: Theme.edge;
 
-            Spinner {
-                ink: Theme.muted;
-            }
+            Spinner { }
         }
 
         if root.install.state != "running": Picture {
             icon: root.failed ? Icons.warn : Icons.box;
+            ink: root.failed ? Theme.red : Theme.muted;
         }
 
         VerticalLayout {
@@ -288,7 +268,6 @@ component InstallRow inherits Rectangle {
 
             Words {
                 text: root.install.name;
-                font-weight: 600;
                 overflow: elide;
             }
 
@@ -323,22 +302,22 @@ component Section inherits VerticalLayout {
     property <image> glyph: root.section.word == "mod" ? Icons.box : root.section.word == "texture" ? Icons.brush : Icons.sun;
     callback near(y: length);
 
-    padding-top: 22px;
+    padding-top: 20px;
     spacing: 8px;
 
     HorizontalLayout {
-        spacing: 8px;
+        padding-left: 22px;
+        padding-right: 12px;
+        spacing: 12px;
         cross-axis-alignment: center;
 
         Icon {
             source: root.glyph;
-            ink: Theme.muted;
         }
 
-        Words {
+        H2 {
+            height: 20px;
             text: root.section.name;
-            font-size: 15px;
-            font-weight: 650;
         }
 
         Small {
@@ -357,26 +336,31 @@ component Section inherits VerticalLayout {
         }
     }
 
-    list := Rectangle {
-        height: root.section.height;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
 
-        for mod in root.section.mods: ModRow {
-            x: 0;
-            y: mod.y;
-            width: 100%;
-            height: mod.height;
-            mod: mod;
-            kind: root.section.word;
-            glyph: root.glyph;
-            many: root.section.many;
-            top: list.absolute-position.y;
-            near(y) => {
-                root.near(y);
-            }
+        list := Rectangle {
+            height: root.section.height;
 
-            animate y {
-                duration: 140ms;
-                easing: ease-out;
+            for mod in root.section.mods: ModRow {
+                x: 0;
+                y: mod.y;
+                width: 100%;
+                height: mod.height;
+                mod: mod;
+                kind: root.section.word;
+                glyph: root.glyph;
+                many: root.section.many;
+                top: list.absolute-position.y;
+                near(y) => {
+                    root.near(y);
+                }
+
+                animate y {
+                    duration: 140ms;
+                    easing: ease-out;
+                }
             }
         }
     }
@@ -387,23 +371,9 @@ export component ModsTab inherits VerticalLayout {
 
     alignment: start;
 
-    HorizontalLayout {
-        spacing: 12px;
-        cross-axis-alignment: end;
-
-        VerticalLayout {
-            horizontal-stretch: 1;
-            spacing: 2px;
-
-            H2 {
-                text: "Mods and packs";
-            }
-
-            Words {
-                text: Mods.count > 0 ? Mods.count + " in this world" : "They change how the world plays and looks.";
-                color: Theme.muted;
-            }
-        }
+    Heading {
+        text: "Mods and packs";
+        note: Mods.count > 0 ? Mods.count + " in this world" : "They change how the world plays and looks.";
 
         if !Mods.empty: Btn {
             text: "Add mods";
@@ -416,7 +386,9 @@ export component ModsTab inherits VerticalLayout {
     }
 
     for problem in Mods.problems: VerticalLayout {
-        padding-top: 10px;
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 4px;
 
         Note {
             text: problem;
@@ -424,8 +396,10 @@ export component ModsTab inherits VerticalLayout {
     }
 
     if Mods.installs.length > 0: VerticalLayout {
-        padding-top: 12px;
-        spacing: 8px;
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 8px;
+        spacing: 4px;
 
         for install in Mods.installs: InstallRow {
             install: install;
@@ -453,17 +427,16 @@ export component ModsTab inherits VerticalLayout {
         }
     }
 
-    Gap {
-        size: 18px;
-    }
-
     HorizontalLayout {
-        spacing: 8px;
+        padding-left: 22px;
+        padding-right: 22px;
+        padding-top: 18px;
+        padding-bottom: 18px;
+        spacing: 12px;
         alignment: start;
         cross-axis-alignment: center;
 
         Icon {
-            side: 15px;
             source: Icons.file;
             ink: Theme.faint;
         }

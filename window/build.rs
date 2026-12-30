@@ -132,11 +132,11 @@ fn version(number: &str) -> Vec<u8> {
         .flat_map(u32::to_le_bytes)
         .collect();
     let words = [
-        ("FileDescription", "One Click 24"),
+        ("FileDescription", "Onebox 24"),
         ("FileVersion", number),
         ("LegalCopyright", "GPL-3.0"),
         ("OriginalFilename", "oc24.exe"),
-        ("ProductName", "One Click 24"),
+        ("ProductName", "Onebox 24"),
         ("ProductVersion", number),
     ];
     let strings: Vec<Vec<u8>> = words.iter().map(|(name, value)| block(name, true, &utf16(value), &[])).collect();

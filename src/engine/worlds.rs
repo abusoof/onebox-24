@@ -112,7 +112,7 @@ pub(super) fn check_command(text: &str) -> Result<()> {
     let words: Vec<String> = text.split_whitespace().map(str::to_ascii_lowercase).collect();
     match words.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
         ["stop", ..] => Err(Error::Invalid("Use the Stop button.".into())),
-        ["save", "hold" | "resume" | "query", ..] => Err(Error::Invalid("One Click 24 manages saving. Use Back up now.".into())),
+        ["save", "hold" | "resume" | "query", ..] => Err(Error::Invalid("Onebox 24 manages saving. Use Back up now.".into())),
         _ => Ok(()),
     }
 }
@@ -158,7 +158,7 @@ impl Inner {
     /// Refuses unless the world's server is stopped (or failed) and not running outside.
     fn need_stopped(&self, id: &str, runner: &WorldRunner) -> Result<()> {
         if lock(&self.outside).contains_key(id) {
-            return Err(Error::Invalid(format!("{} is running outside One Click 24. End it first.", self.world_name(id))));
+            return Err(Error::Invalid(format!("{} is running outside Onebox 24. End it first.", self.world_name(id))));
         }
         match runner.state() {
             WorldState::Stopped | WorldState::Failed(_) => Ok(()),
@@ -532,7 +532,7 @@ mod tests {
         for text in ["save hold", "Save  Resume", "save query"] {
             let reply = command(text);
             assert!(!reply.ok);
-            assert_eq!(reply.message, "One Click 24 manages saving. Use Back up now.", "{text}");
+            assert_eq!(reply.message, "Onebox 24 manages saving. Use Back up now.", "{text}");
         }
         assert!(command("say hi").ok);
         assert_eq!(b.state("a1"), "running");

@@ -1,4 +1,4 @@
-//! Engine of One Click 24. `std` only; every Windows call lives in `win`.
+//! Engine of Onebox 24. `std` only; every Windows call lives in `win`.
 pub mod app;
 pub mod auth;
 pub mod bds;

@@ -7,6 +7,7 @@ mod backups;
 mod browser;
 mod chat;
 mod console;
+mod fonts;
 mod forms;
 mod frame;
 mod home;
@@ -42,7 +43,7 @@ mod view {
 }
 
 /// The window's title. A second start finds the first window by it.
-pub const TITLE: &str = "One Click 24";
+pub const TITLE: &str = "Onebox 24";
 /// How long the engine may take to answer after this window started it.
 const STARTING: Duration = Duration::from_secs(30);
 

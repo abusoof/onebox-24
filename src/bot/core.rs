@@ -1018,6 +1018,11 @@ mod tests {
             for action in b.raw(Event::Tick) {
                 match action {
                     Action::SendSignalText(_) => b.pong(7, &action),
+                    // Xbox answers the question that keeps the friends list channel alive.
+                    Action::SendRtaText(text) => {
+                        let seq = Json::parse(&text).unwrap().at(1).and_then(Json::i64).unwrap();
+                        b.on(Event::RtaText { link: 7, text: format!("[1,{seq},0]") });
+                    }
                     other => b.answer_routine(&[name(&other)]),
                 }
             }

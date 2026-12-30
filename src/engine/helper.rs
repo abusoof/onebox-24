@@ -10,12 +10,13 @@ pub enum AdminJob {
     Autostart { exe: PathBuf, on: bool },
 }
 
+use crate::app::OLD_NAME;
 use crate::error::{Error, Result};
 use crate::server::layout::world_dir;
 use std::path::Path;
 
-const RULE_PREFIX: &str = "One Click 24 ";
-const TASK_NAME: &str = "One Click 24";
+const RULE_PREFIX: &str = "Onebox 24 ";
+const TASK_NAME: &str = "Onebox 24";
 
 impl AdminJob {
     /// The words after `--admin` that ask the elevated copy for this job.
@@ -49,6 +50,11 @@ pub fn run_admin_args(oc24: &Path, args: &[String]) -> Result<()> {
         2 => Err(Error::Invalid("The administrator helper refused the job.".into())),
         code => Err(Error::Invalid(format!("The administrator helper failed (exit code {code})."))),
     }
+}
+
+/// Whether Windows has the logon task that starts the engine.
+pub fn has_autostart_task() -> bool {
+    [TASK_NAME, OLD_NAME].iter().any(|name| std::process::Command::new("schtasks").args(["/query", "/tn", name]).output().is_ok_and(|o| o.status.success()))
 }
 
 /// Reads and checks a job in the elevated copy. Only the fixed list passes, and only for files
@@ -101,18 +107,23 @@ struct Command {
 /// Windows ends a task when the PC goes to battery and after three days, unless told otherwise.
 /// Both would take the servers down with the engine: one blink of the power did on 2026-12-24.
 /// `schtasks` has no switch for either.
-const TASK_SETTINGS: &str = r"$ErrorActionPreference = 'Stop'; $task = Get-ScheduledTask -TaskName 'One Click 24' -TaskPath '\'; $task.Settings.StopIfGoingOnBatteries = $false; $task.Settings.DisallowStartIfOnBatteries = $false; $task.Settings.ExecutionTimeLimit = 'PT0S'; $null = Set-ScheduledTask -InputObject $task";
+const TASK_SETTINGS: &str = r"$ErrorActionPreference = 'Stop'; $task = Get-ScheduledTask -TaskName 'Onebox 24' -TaskPath '\'; $task.Settings.StopIfGoingOnBatteries = $false; $task.Settings.DisallowStartIfOnBatteries = $false; $task.Settings.ExecutionTimeLimit = 'PT0S'; $null = Set-ScheduledTask -InputObject $task";
 
+/// The commands of a job. What Windows has under the app's old name goes with it.
 fn commands(job: &AdminJob, user: &str) -> Vec<Command> {
     let strings = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let no_task = |name: &str| Command { program: "schtasks", args: strings(&["/delete", "/tn", name, "/f"]), must_succeed: false };
     match job {
         AdminJob::FirewallAllow { exe, name } => {
             let rule = format!("name=\"{RULE_PREFIX}{name}\"");
+            let no_rule = |rule: String| {
+                let mut args = strings(&["advfirewall", "firewall", "delete", "rule"]);
+                args.push(rule);
+                Command { program: "netsh", args, must_succeed: false }
+            };
             let mut add = strings(&["advfirewall", "firewall", "add", "rule"]);
             add.extend([rule.clone(), "dir=in".into(), "action=allow".into(), format!("program=\"{}\"", exe.display()), "profile=any".into(), "enable=yes".into()]);
-            let mut delete = strings(&["advfirewall", "firewall", "delete", "rule"]);
-            delete.push(rule);
-            vec![Command { program: "netsh", args: delete, must_succeed: false }, Command { program: "netsh", args: add, must_succeed: true }]
+            vec![no_rule(rule), Command { program: "netsh", args: add, must_succeed: true }, no_rule(format!("name=\"{OLD_NAME} {name}\""))]
         }
         AdminJob::Autostart { exe, on: true } => {
             let mut args = strings(&["/create", "/tn", TASK_NAME, "/tr"]);
@@ -121,9 +132,9 @@ fn commands(job: &AdminJob, user: &str) -> Vec<Command> {
             args.extend(strings(&["/sc", "onlogon", "/ru", user, "/it", "/rl", "LIMITED", "/f"]));
             let mut settings = strings(&["-NoProfile", "-NonInteractive", "-Command"]);
             settings.push(TASK_SETTINGS.into());
-            vec![Command { program: "schtasks", args, must_succeed: true }, Command { program: "powershell", args: settings, must_succeed: true }]
+            vec![Command { program: "schtasks", args, must_succeed: true }, Command { program: "powershell", args: settings, must_succeed: true }, no_task(OLD_NAME)]
         }
-        AdminJob::Autostart { on: false, .. } => vec![Command { program: "schtasks", args: strings(&["/delete", "/tn", TASK_NAME, "/f"]), must_succeed: false }],
+        AdminJob::Autostart { on: false, .. } => vec![no_task(TASK_NAME), no_task(OLD_NAME)],
     }
 }
 
@@ -221,31 +232,35 @@ mod tests {
     fn firewall_command_line_is_exact() {
         let exe = PathBuf::from(r"C:\Minecraft Server\worlds\a1\bedrock_server.exe");
         let commands = commands(&AdminJob::FirewallAllow { exe, name: "a1".into() }, r"PC\abu");
-        assert_eq!(commands.len(), 2);
+        assert_eq!(commands.len(), 3);
         assert_eq!(commands[0].program, "netsh");
-        assert_eq!(commands[0].args, args(&["advfirewall", "firewall", "delete", "rule", "name=\"One Click 24 a1\""]));
+        assert_eq!(commands[0].args, args(&["advfirewall", "firewall", "delete", "rule", "name=\"Onebox 24 a1\""]));
         assert!(!commands[0].must_succeed, "deleting a rule that is not there is fine");
         assert_eq!(commands[1].program, "netsh");
         assert_eq!(
             commands[1].args,
-            args(&["advfirewall", "firewall", "add", "rule", "name=\"One Click 24 a1\"", "dir=in", "action=allow", r#"program="C:\Minecraft Server\worlds\a1\bedrock_server.exe""#, "profile=any", "enable=yes"])
+            args(&["advfirewall", "firewall", "add", "rule", "name=\"Onebox 24 a1\"", "dir=in", "action=allow", r#"program="C:\Minecraft Server\worlds\a1\bedrock_server.exe""#, "profile=any", "enable=yes"])
         );
         assert!(commands[1].must_succeed);
+        assert_eq!(commands[2].args, args(&["advfirewall", "firewall", "delete", "rule", "name=\"One Click 24 a1\""]), "the rule from before the app's new name");
+        assert!(!commands[2].must_succeed);
     }
 
     #[test]
     fn autostart_command_lines_are_exact() {
-        let exe = PathBuf::from(r"C:\Program Files\One Click 24\oc24.exe");
+        let exe = PathBuf::from(r"C:\Program Files\Onebox 24\oc24.exe");
         let on = commands(&AdminJob::Autostart { exe: exe.clone(), on: true }, r"PC\abu");
-        assert_eq!(on.len(), 2);
+        assert_eq!(on.len(), 3);
         assert_eq!(on[0].program, "schtasks");
         assert_eq!(
             on[0].args,
-            args(&["/create", "/tn", "One Click 24", "/tr", r#""C:\Program Files\One Click 24\oc24.exe" --engine"#, "/sc", "onlogon", "/ru", r"PC\abu", "/it", "/rl", "LIMITED", "/f"])
+            args(&["/create", "/tn", "Onebox 24", "/tr", r#""C:\Program Files\Onebox 24\oc24.exe" --engine"#, "/sc", "onlogon", "/ru", r"PC\abu", "/it", "/rl", "LIMITED", "/f"])
         );
+        assert_eq!(on[2].args, args(&["/delete", "/tn", "One Click 24", "/f"]), "the task from before the app's new name");
         let off = commands(&AdminJob::Autostart { exe, on: false }, r"PC\abu");
-        assert_eq!(off[0].args, args(&["/delete", "/tn", "One Click 24", "/f"]));
-        assert!(!off[0].must_succeed, "turning off a task that is not there is fine");
+        assert_eq!(off[0].args, args(&["/delete", "/tn", "Onebox 24", "/f"]));
+        assert_eq!(off[1].args, args(&["/delete", "/tn", "One Click 24", "/f"]));
+        assert!(on[2..].iter().chain(&off).all(|c| !c.must_succeed), "turning off a task that is not there is fine");
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! Controls the One Click 24 engine from a console.
+//! Controls the Onebox 24 engine from a console.
 
 use oc24::bot::core::BotSettings;
 use oc24::engine::helper::{AdminJob, run_admin_args, run_elevated};

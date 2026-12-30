@@ -7,7 +7,9 @@ use crate::win::shell;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-const LINK: &str = "One Click 24.lnk";
+const LINK: &str = "Onebox 24.lnk";
+/// The shortcuts of the app before 0.5.1.
+const OLD_LINK: &str = "One Click 24.lnk";
 const EXES: [&str; 2] = ["oc24.exe", "oc24cli.exe"];
 
 pub fn app_dir(home: &Path) -> PathBuf {
@@ -45,11 +47,24 @@ pub fn install(home: &Path) -> Result<PathBuf> {
     let installed = dir.join("oc24.exe");
     links(&installed)?;
     shell::register_uninstall(&installed, env!("CARGO_PKG_VERSION"), &dir)?;
-    crate::log::line("MANAGER", &format!("Installed One Click 24 {} in {}.", env!("CARGO_PKG_VERSION"), dir.display()));
+    crate::log::line("MANAGER", &format!("Installed Onebox 24 {} in {}.", env!("CARGO_PKG_VERSION"), dir.display()));
     Ok(installed)
 }
 
+/// The folders where the app has a shortcut.
+fn link_folders() -> impl Iterator<Item = PathBuf> {
+    [shell::start_menu(), shell::desktop()].into_iter().flatten()
+}
+
+/// Shortcuts with the app's old name take the one of today, and stay where they are.
+fn rename_links() {
+    for folder in link_folders() {
+        let _ = std::fs::rename(folder.join(OLD_LINK), folder.join(LINK));
+    }
+}
+
 fn links(exe: &Path) -> Result<()> {
+    rename_links();
     shell::shortcut(&shell::start_menu()?.join(LINK), exe, "Run Minecraft Bedrock worlds for your Xbox friends")?;
     shell::shortcut(&shell::desktop()?.join(LINK), exe, "Run Minecraft Bedrock worlds for your Xbox friends")
 }
@@ -83,21 +98,22 @@ pub fn stop_engine(limit: Duration) -> bool {
 /// The whole uninstall, asked from Settings > Apps (`oc24.exe --uninstall`).
 pub fn uninstall(home: &Path) -> Result<()> {
     let question = format!(
-        "Remove One Click 24?\n\nThe worlds stop first. Your worlds, backups and Xbox accounts stay in {} so nothing is lost; delete that folder yourself if you no longer want them.",
+        "Remove Onebox 24?\n\nThe worlds stop first. Your worlds, backups and Xbox accounts stay in {} so nothing is lost; delete that folder yourself if you no longer want them.",
         home.display()
     );
-    if !shell::ask("Uninstall One Click 24", &question) {
+    if !shell::ask("Uninstall Onebox 24", &question) {
         return Ok(());
     }
     if !stop_engine(Duration::from_secs(120)) {
         return Err(Error::Invalid("The engine did not stop. Close the worlds from the window, then try again.".into()));
     }
-    for folder in [shell::start_menu(), shell::desktop()].into_iter().flatten() {
-        let _ = std::fs::remove_file(folder.join(LINK));
+    for folder in link_folders() {
+        for link in [LINK, OLD_LINK] {
+            let _ = std::fs::remove_file(folder.join(link));
+        }
     }
     shell::unregister_uninstall();
-    let task = std::process::Command::new("schtasks").args(["/query", "/tn", "One Click 24"]).output().is_ok_and(|o| o.status.success());
-    if task && let Ok(exe) = std::env::current_exe() {
+    if crate::engine::helper::has_autostart_task() && let Ok(exe) = std::env::current_exe() {
         let _ = crate::engine::helper::run_elevated(&exe, &crate::engine::helper::AdminJob::Autostart { exe: exe.clone(), on: false }, home);
     }
     // The running program cannot delete its own folder: a short-lived cmd does it after we exit.
@@ -108,7 +124,7 @@ pub fn uninstall(home: &Path) -> Result<()> {
         let script = format!("ping -n 4 127.0.0.1 >nul & rmdir /s /q \"{}\"", dir.display());
         let _ = std::process::Command::new("cmd").args(["/c", &script]).creation_flags(CREATE_NO_WINDOW).spawn();
     }
-    shell::tell("One Click 24", &format!("One Click 24 is removed. Your worlds are still in {}.", home.display()));
+    shell::tell("Onebox 24", &format!("Onebox 24 is removed. Your worlds are still in {}.", home.display()));
     Ok(())
 }
 
@@ -144,10 +160,12 @@ pub fn apply_update(home: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Keeps the Apps & features entry's version right after an update.
+/// Keeps what Windows shows of the app right after an update: its name and version in Apps &
+/// features, and the names of its shortcuts.
 pub fn refresh_entry(home: &Path) {
     let installed = app_dir(home).join("oc24.exe");
     if std::env::current_exe().is_ok_and(|exe| exe == installed) {
         let _ = shell::register_uninstall(&installed, env!("CARGO_PKG_VERSION"), &app_dir(home));
+        rename_links();
     }
 }

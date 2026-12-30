@@ -1,8 +1,8 @@
 // The page of one world: its head, and the tabs under it.
 
-import { Theme, Icons } from "theme.slint";
+import { Theme, Icons, Items } from "theme.slint";
 import { App, World } from "models.slint";
-import { Words, H1, Icon, WorldPicture, Btn, Link, Note, Gap, StateLine, FriendsMark, Loading, Press } from "widgets.slint";
+import { Words, Small, H1, Icon, WorldPicture, Btn, Look, Link, Note, Gap, Panel, Raised, Coats, StateLine, FriendsMark, Loading, Press } from "widgets.slint";
 import { Page, PowerButton } from "home.slint";
 import { ModsTab } from "mods.slint";
 import { PlayersTab } from "players.slint";
@@ -13,8 +13,9 @@ import { ChatTab } from "chat.slint";
 
 component Back inherits Rectangle {
     min-width: row.min-width;
-    height: 28.3px;
+    height: 32px;
     horizontal-stretch: 0;
+    background: press.has-hover ? #ffffff24 : transparent;
 
     accessible-role: button;
     accessible-label: "Worlds";
@@ -23,18 +24,18 @@ component Back inherits Rectangle {
     }
 
     row := HorizontalLayout {
-        spacing: 6px;
+        padding-left: 8px;
+        padding-right: 12px;
+        spacing: 12px;
         cross-axis-alignment: center;
 
         Icon {
             source: Icons.back;
-            ink: press.has-hover ? Theme.text : Theme.muted;
         }
 
         Words {
             text: "Worlds";
-            color: press.has-hover ? Theme.text : Theme.muted;
-            font-weight: 600;
+            accessible-role: none;
         }
     }
 
@@ -47,14 +48,12 @@ component Back inherits Rectangle {
     }
 }
 
+// The open tab stands 4 lower and has the color of what lies under it.
 component Tab inherits Rectangle {
     in property <string> key;
     in property <string> text;
+    in property <image> item;
     property <bool> on: World.tab == root.key;
-
-    min-width: words.preferred-width + 28px;
-    height: 42.3px;
-    horizontal-stretch: 0;
 
     accessible-role: tab;
     accessible-label: root.text;
@@ -62,20 +61,39 @@ component Tab inherits Rectangle {
         World.open-tab(root.key);
     }
 
-    words := Words {
-        y: 0;
+    Raised {
+        y: root.on ? 4px : 0px;
         width: 100%;
-        height: parent.height - 2px;
-        horizontal-alignment: center;
-        text: root.text;
-        color: root.on || press.has-hover ? Theme.text : Theme.muted;
-        font-weight: 600;
+        height: root.on ? 44px : 48px;
+        flat: root.on;
+        coat: root.on ? { face: Theme.panel, light: #5a5b5c, side: #464747, lip: #464747 } : press.has-hover ? Coats.dark-hover : Coats.dark;
+    }
+
+    HorizontalLayout {
+        y: root.on ? 4px : 0px;
+        height: 44px;
+        spacing: 10px;
+        alignment: center;
+        cross-axis-alignment: center;
+
+        Image {
+            width: 24px;
+            height: 24px;
+            source: root.item;
+            accessible-role: none;
+        }
+
+        Words {
+            text: root.text;
+            accessible-role: none;
+        }
     }
 
     if root.on: Rectangle {
-        y: parent.height - 2px;
+        y: 44px;
+        width: 48px;
         height: 2px;
-        background: Theme.green;
+        background: #ffffff;
     }
 
     press := Press {
@@ -87,72 +105,108 @@ component Tab inherits Rectangle {
     }
 }
 
+component Tabs inherits Rectangle {
+    property <length> each: (root.width + 10px) / 6;
+
+    height: 46px; // its foot lies on the line of the panel under it
+
+    for tab[at] in [
+        { key: "mods", text: "Mods", item: Items.mods },
+        { key: "players", text: "Players", item: Items.players },
+        { key: "settings", text: "Settings", item: Items.settings },
+        { key: "backups", text: "Backups", item: Items.backups },
+        { key: "console", text: "Console", item: Items.console },
+        { key: "chat", text: "Chat", item: Items.chat },
+    ]: Tab {
+        x: round((at * (root.each - 2px)) / 1px) * 1px;
+        y: 0;
+        width: round(((at + 1) * (root.each - 2px)) / 1px) * 1px + 2px - self.x;
+        height: 48px;
+        key: tab.key;
+        text: tab.text;
+        item: tab.item;
+    }
+}
+
 component Head inherits VerticalLayout {
-    spacing: 10px;
+    property <bool> roomy: App.window-width > 1000px;
 
-    HorizontalLayout {
-        spacing: 18px;
-        cross-axis-alignment: center;
+    spacing: 8px;
 
-        WorldPicture {
-            side: 84px;
-            corner: 12px;
-            source: World.head.picture;
-            has: World.head.has-picture;
-        }
+    Panel {
+        ground: Theme.panel;
 
-        VerticalLayout {
-            horizontal-stretch: 1;
-            spacing: 4px;
+        HorizontalLayout {
+            padding: 14px;
+            padding-right: 18px;
+            spacing: 18px;
+            cross-axis-alignment: center;
 
-            H1 {
-                text: World.head.name;
-                overflow: elide;
+            WorldPicture {
+                wide: 160px;
+                tall: 90px;
+                source: World.head.picture;
+                has: World.head.has-picture;
             }
 
-            StateLine {
-                world: World.head;
-            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
 
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: start;
-                cross-axis-alignment: center;
-
-                Words {
-                    text: World.head.line + " ·";
-                    color: Theme.muted;
+                H1 {
+                    height: 26px;
+                    text: World.head.name;
+                    horizontal-alignment: left;
                     overflow: elide;
                 }
 
-                FriendsMark {
+                StateLine {
                     world: World.head;
                 }
 
-                if World.can-show: Link {
-                    text: "Show to friends";
-                    key: "show";
-                    clicked => {
-                        World.show();
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    cross-axis-alignment: center;
+
+                    Small {
+                        text: World.head.line + " ·";
+                        overflow: elide;
+                    }
+
+                    FriendsMark {
+                        world: World.head;
+                    }
+
+                    if World.can-show: Link {
+                        text: "Show to friends";
+                        key: "show";
+                        clicked => {
+                            World.show();
+                        }
                     }
                 }
             }
-        }
 
-        HorizontalLayout {
-            spacing: 8px;
+            HorizontalLayout {
+                spacing: 4px;
 
-            if World.head.state == "running": Btn {
-                text: "Restart";
-                icon: Icons.restart;
-                key: "restart";
-                clicked => {
-                    World.restart();
+                if World.head.state == "running": Btn {
+                    text: "Restart";
+                    icon: Icons.restart;
+                    big: root.roomy;
+                    look: Look.purple;
+                    key: "restart";
+                    clicked => {
+                        World.restart();
+                    }
                 }
-            }
 
-            PowerButton {
-                world: World.head;
+                PowerButton {
+                    world: World.head;
+                    big: root.roomy;
+                    least: root.roomy ? 150px : 110px;
+                }
             }
         }
     }
@@ -170,6 +224,7 @@ component Head inherits VerticalLayout {
         Btn {
             text: "Restart now";
             small: true;
+            look: Look.light;
             key: "restart";
             clicked => {
                 World.restart();
@@ -181,7 +236,7 @@ component Head inherits VerticalLayout {
 export component WorldPage inherits Page {
     HorizontalLayout {
         alignment: start;
-        padding-bottom: 14px;
+        padding-bottom: 10px;
 
         Back { }
     }
@@ -189,80 +244,37 @@ export component WorldPage inherits Page {
     Head { }
 
     Gap {
-        size: 22px;
+        size: 16px;
     }
 
-    Rectangle {
-        height: 42.3px;
+    Tabs { }
 
-        Rectangle {
-            y: parent.height - 1px;
-            height: 1px;
-            background: Theme.line;
+    Panel {
+        ground: Theme.panel;
+
+        if World.loading: Loading { }
+
+        if !World.loading && World.error != "": VerticalLayout {
+            padding: 12px;
+
+            Note {
+                kind: "error";
+                text: World.error;
+            }
         }
 
-        HorizontalLayout {
-            spacing: 4px;
-            alignment: start;
-
-            Tab {
-                key: "mods";
-                text: "Mods";
-            }
-
-            Tab {
-                key: "players";
-                text: "Players";
-            }
-
-            Tab {
-                key: "settings";
-                text: "Settings";
-            }
-
-            Tab {
-                key: "backups";
-                text: "Backups";
-            }
-
-            Tab {
-                key: "console";
-                text: "Console";
-            }
-
-            Tab {
-                key: "chat";
-                text: "Chat";
+        if !World.loading && World.error == "" && World.tab == "mods": ModsTab {
+            near(y) => {
+                root.scroll-near(y);
             }
         }
+
+        if !World.loading && World.error == "" && World.tab == "players": PlayersTab { }
+        if !World.loading && World.error == "" && World.tab == "settings": WorldSettingsTab { }
+        if !World.loading && World.error == "" && World.tab == "backups": BackupsTab { }
+        if !World.loading && World.error == "" && World.tab == "console": ConsoleTab { }
+        if !World.loading && World.error == "" && World.tab == "chat": ChatTab { }
     }
-
-    Gap {
-        size: 18px;
-    }
-
-    if World.loading: Loading { }
-
-    if !World.loading && World.error != "": VerticalLayout {
-        padding-top: 10px;
-
-        Note {
-            kind: "error";
-            text: World.error;
-        }
-    }
-
-    if !World.loading && World.error == "" && World.tab == "mods": ModsTab {
-        near(y) => {
-            root.scroll-near(y);
-        }
-    }
-
-    if !World.loading && World.error == "" && World.tab == "players": PlayersTab { }
-    if !World.loading && World.error == "" && World.tab == "settings": WorldSettingsTab { }
-    if !World.loading && World.error == "" && World.tab == "backups": BackupsTab { }
-    if !World.loading && World.error == "" && World.tab == "console": ConsoleTab { }
-    if !World.loading && World.error == "" && World.tab == "chat": ChatTab { }
 
     // Something is dragged near the top or the bottom edge: the page goes on under it.
     function scroll-near(y: length) {

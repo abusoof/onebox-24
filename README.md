@@ -9,9 +9,11 @@
 > [!IMPORTANT]
 > **Onebox 24 is in beta.** Expect bugs and changes between versions. The app backs up every world once a day, but keep your own copy of any world you care about. Found a problem? [Open an issue](../../issues).
 >
-> Version 0.4.5 still shows the app's first name, One Click 24, and cannot find newer versions by itself. When the next version is out, download it from [Releases](../../releases/latest) and run it; your worlds stay.
+> **Coming from 0.4.5 or older?** Those versions were called One Click 24 and cannot find this one by themselves. Right-click its icon beside the clock, choose **Stop all and exit**, then download **`oc24.exe`** from [Releases](../../releases/latest) and run it once; your worlds, backups and accounts stay.
 
 <p dir="rtl"><b>Onebox 24 نسخة تجريبية (بيتا).</b> قد تجد أخطاء وتغييرات بين الإصدارات، فاحتفظ بنسخة عندك من أي عالم يهمك.</p>
+
+<p dir="rtl"><b>عندك 0.4.5 أو أقدم؟</b> كان اسمها One Click 24 ولا تجد هذا الإصدار وحدها. اضغط بالزر الأيمن على أيقونته قرب الساعة واختر <b>Stop all and exit</b>، ثم نزّل <code>oc24.exe</code> من صفحة الإصدارات وشغّله مرة واحدة، وتبقى عوالمك ونسخك وحساباتك كما هي.</p>
 
 <p align="center"><img src="docs/worlds.png" width="860" alt="The list of worlds: one is running, one is stopped"></p>
 

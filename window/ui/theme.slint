@@ -1,60 +1,83 @@
-// One Click 24: one dark theme, one accent (grass green), few kinds of controls.
+// Onebox 24 looks like the menus of the game. The colors and the sizes are those of its own
+// screens, on a screen 1280 pixels wide (docs/superpowers/plans/2026-12-29-game-menu-look.md).
 
-import "fonts/PixelifySans.ttf";
+import "fonts/PixelifySans.ttf"; // stands in where the letters of the game are missing
 
 export global Theme {
-    out property <color> bg: #111315;
-    out property <color> panel: #171a1d;
-    out property <color> card: #1d2125;
-    out property <color> card-2: #262b30;
-    out property <color> hover: #30363c;
-    out property <color> line: #2b3136;
-    out property <color> line-2: #394047;
-    out property <color> text: #e9ecef;
-    out property <color> muted: #9aa3ab;
-    out property <color> faint: #6c757d;
-    out property <color> green: #4cc261;
-    out property <color> green-hover: #62d376;
-    out property <color> green-ink: #0a1d0e;
-    out property <color> red: #f0605a;
-    out property <color> amber: #e5a63a;
-    out property <color> blue: #5aa9f0;
-    out property <color> input: #14171a;
-    out property <color> log: #0b0d0f;
-    out property <color> shadow: #00000066;
-    in property <string> font: "Segoe UI Variable Text";
-    in property <string> mono: "Cascadia Mono";
+    // surfaces
+    out property <color> edge: #1e1e1f; // the dark line around everything
+    out property <color> back: #101114; // behind all, until the big picture is there
+    out property <color> panel: #313233;
+    out property <color> card: #48494a;
+    out property <color> card-hover: #525354;
+    out property <color> line: #5a5b5c; // the light line along the top of a row
+    out property <color> seam: #323334; // the dark line along its foot
+    out property <color> bar: #e6e8eb;
+    out property <color> bar-hover: #d6d8dc;
+    out property <color> bar-low: #b1b2b5;
+    out property <color> log: #1e1e1f;
+
+    // text
+    out property <color> text: #ffffff;
+    out property <color> muted: #d0d1d4;
+    out property <color> faint: #b9babd;
+    out property <color> ink: #1e1e1f; // on light surfaces
+
+    // what the colors say
+    out property <color> green: #3c8527;
+    out property <color> good: #8ee65c;
+    out property <color> amber: #ffc42b;
+    out property <color> red: #ffa99e; // words
+    out property <color> danger: #c33636; // surfaces
+    out property <color> blue: #a3c4ff; // words
+    out property <color> info: #2e6be5; // surfaces
+
+    // The letters of the game come from a folder beside the program (src/ui/fonts.rs).
+    in property <string> label: "Pixelify Sans"; // names, notes and buttons
+    in property <string> title: "Pixelify Sans"; // headings and the main buttons
+    in property <string> font: "Segoe UI Variable Text"; // what neither of them can write
 }
 
+// One pixel of a picture is one dot; a dot is two pixels wide on the screen.
 export global Icons {
-    out property <image> plus: @image-url("icons/plus.svg");
-    out property <image> trash: @image-url("icons/trash.svg");
-    out property <image> back: @image-url("icons/back.svg");
-    out property <image> play: @image-url("icons/play.svg");
-    out property <image> stop: @image-url("icons/stop.svg");
-    out property <image> restart: @image-url("icons/restart.svg");
-    out property <image> search: @image-url("icons/search.svg");
-    out property <image> file: @image-url("icons/file.svg");
-    out property <image> folder: @image-url("icons/folder.svg");
-    out property <image> check: @image-url("icons/check.svg");
-    out property <image> cross: @image-url("icons/x.svg");
-    out property <image> warn: @image-url("icons/warn.svg");
-    out property <image> box: @image-url("icons/box.svg");
-    out property <image> picture: @image-url("icons/image.svg");
-    out property <image> download: @image-url("icons/download.svg");
-    out property <image> external: @image-url("icons/external.svg");
-    out property <image> globe: @image-url("icons/globe.svg");
-    out property <image> shield: @image-url("icons/shield.svg");
-    out property <image> copy: @image-url("icons/copy.svg");
-    out property <image> sliders: @image-url("icons/sliders.svg");
-    out property <image> up: @image-url("icons/up-bold.svg");
-    out property <image> down: @image-url("icons/down-bold.svg");
-    out property <image> drop: @image-url("icons/down.svg");
-    out property <image> brush: @image-url("icons/brush.svg");
-    out property <image> sun: @image-url("icons/sun.svg");
-    out property <image> closed: @image-url("icons/closed.svg");
-    out property <image> open: @image-url("icons/open.svg");
-    out property <image> person: @image-url("icons/person.svg");
-    out property <image> person-on: @image-url("icons/person-on.svg");
-    out property <image> chat: @image-url("icons/chat.svg");
+    out property <image> plus: @image-url("icons/plus.png");
+    out property <image> trash: @image-url("icons/trash.png");
+    out property <image> back: @image-url("icons/back.png");
+    out property <image> play: @image-url("icons/play.png");
+    out property <image> stop: @image-url("icons/stop.png");
+    out property <image> restart: @image-url("icons/restart.png");
+    out property <image> search: @image-url("icons/search.png");
+    out property <image> file: @image-url("icons/file.png");
+    out property <image> folder: @image-url("icons/folder.png");
+    out property <image> check: @image-url("icons/check.png");
+    out property <image> cross: @image-url("icons/x.png");
+    out property <image> warn: @image-url("icons/warn.png");
+    out property <image> box: @image-url("icons/box.png");
+    out property <image> picture: @image-url("icons/image.png");
+    out property <image> download: @image-url("icons/download.png");
+    out property <image> external: @image-url("icons/external.png");
+    out property <image> globe: @image-url("icons/globe.png");
+    out property <image> shield: @image-url("icons/shield.png");
+    out property <image> copy: @image-url("icons/copy.png");
+    out property <image> sliders: @image-url("icons/sliders.png");
+    out property <image> up: @image-url("icons/up.png");
+    out property <image> down: @image-url("icons/down.png");
+    out property <image> drop: @image-url("icons/drop.png");
+    out property <image> brush: @image-url("icons/brush.png");
+    out property <image> sun: @image-url("icons/sun.png");
+    out property <image> closed: @image-url("icons/closed.png");
+    out property <image> open: @image-url("icons/open.png");
+    out property <image> person: @image-url("icons/person.png");
+    out property <image> person-on: @image-url("icons/person-on.png");
+    out property <image> chat: @image-url("icons/chat.png");
+}
+
+// The colored pictures of the tabs, 24 pixels wide.
+export global Items {
+    out property <image> mods: @image-url("items/mods.png");
+    out property <image> players: @image-url("items/players.png");
+    out property <image> settings: @image-url("items/settings.png");
+    out property <image> backups: @image-url("items/backups.png");
+    out property <image> console: @image-url("items/console.png");
+    out property <image> chat: @image-url("items/chat.png");
 }

@@ -1,4 +1,4 @@
-// Hands the chat of the world to One Click 24, which reads the server's output. Every message is
+// Hands the chat of the world to Onebox 24, which reads the server's output. Every message is
 // one line of JSON; the number keeps two equal messages apart.
 import { world } from "@minecraft/server";
 

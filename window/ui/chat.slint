@@ -7,11 +7,12 @@ import { Words, Small, Para, Icon, Avatar, Copyable, Btn, Look, LineInput, Note,
 component Message inherits HorizontalLayout {
     in property <MessageView> message;
 
-    padding-top: root.message.first ? 10px : 3px;
-    spacing: 10px;
+    padding-top: root.message.first ? 12px : 2px;
+    spacing: 12px;
 
     VerticalLayout {
         width: 28px;
+        padding-top: 4px;
         alignment: start;
 
         if root.message.said && root.message.first: Avatar {
@@ -24,16 +25,14 @@ component Message inherits HorizontalLayout {
 
     VerticalLayout {
         horizontal-stretch: 1;
-        spacing: 2px;
 
         if root.message.said && root.message.first: HorizontalLayout {
-            spacing: 8px;
+            spacing: 10px;
             alignment: start;
             cross-axis-alignment: center;
 
-            Words {
+            Small {
                 text: root.message.name;
-                font-weight: 700;
             }
 
             Small {
@@ -44,11 +43,14 @@ component Message inherits HorizontalLayout {
 
         if root.message.said: Copyable {
             text: root.message.text;
-            line-height-factor: 1.15;
+            font-size: 16px;
+            line-height-factor: 1.38;
         }
 
-        if !root.message.said: Small {
+        // The game writes in yellow who came and who left.
+        if !root.message.said: Words {
             text: root.message.text;
+            color: #ffff55;
         }
     }
 }
@@ -58,8 +60,9 @@ export component ChatTab inherits VerticalLayout {
     property <length> hidden: page.hidden;
     property <bool> at-end: true; // the newest message shows, so the chat goes on with it
 
-    height: max(280px, App.window-height - 360px);
-    spacing: 10px;
+    height: max(280px, App.window-height - 350px);
+    padding: 12px;
+    spacing: 8px;
 
     changed opened => {
         root.at-end = true;
@@ -78,15 +81,14 @@ export component ChatTab inherits VerticalLayout {
     Rectangle {
         vertical-stretch: 1;
         background: Theme.log;
-        border-width: 1px;
-        border-color: Theme.line;
-        border-radius: 10px;
+        border-width: 2px;
+        border-color: #131313;
 
         page := Scroller {
-            x: 1px;
-            y: 1px;
-            width: parent.width - 2px;
-            height: parent.height - 2px;
+            x: 2px;
+            y: 2px;
+            width: parent.width - 4px;
+            height: parent.height - 4px;
             visible: Chat.state != "off" && Chat.messages.length > 0;
             scrolled => {
                 root.at-end = -self.offset >= self.hidden - 40px;
@@ -94,8 +96,7 @@ export component ChatTab inherits VerticalLayout {
 
             VerticalLayout {
                 padding-left: 14px;
-                padding-right: 14px;
-                padding-top: 4px;
+                padding-right: 22px;
                 padding-bottom: 14px;
                 alignment: start;
 
@@ -112,13 +113,12 @@ export component ChatTab inherits VerticalLayout {
 
         if Chat.state == "off": VerticalLayout {
             alignment: center;
-            spacing: 12px;
+            spacing: 16px;
 
             HorizontalLayout {
                 alignment: center;
 
                 Icon {
-                    side: 36px;
                     source: Icons.chat;
                     ink: Theme.faint;
                 }
@@ -128,7 +128,7 @@ export component ChatTab inherits VerticalLayout {
                 alignment: center;
 
                 Para {
-                    width: 460px;
+                    width: 560px;
                     horizontal-alignment: center;
                     text: "Minecraft gives out its chat only with its Beta APIs experiment on. Experiments turn achievements off in this world. The world is backed up first.";
                 }
@@ -150,7 +150,7 @@ export component ChatTab inherits VerticalLayout {
     }
 
     if Chat.state != "" && Chat.state != "off": HorizontalLayout {
-        spacing: 8px;
+        spacing: 4px;
 
         LineInput {
             horizontal-stretch: 1;
@@ -164,6 +164,7 @@ export component ChatTab inherits VerticalLayout {
         Btn {
             text: "Send";
             look: Look.primary;
+            least: 120px;
             clicked => {
                 Chat.send();
             }

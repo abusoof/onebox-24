@@ -31,11 +31,11 @@ const TPM_RIGHTBUTTON: u32 = 0x2;
 const TPM_NONOTIFY: u32 = 0x80;
 const TPM_RETURNCMD: u32 = 0x100;
 const MB_ICONERROR: u32 = 0x10;
-const TITLE: &str = "One Click 24";
+const TITLE: &str = "Onebox 24";
 const WM_LBUTTONDBLCLK: u32 = 0x0203;
 
 /// The engine's tray menu. A double click on the icon does what the first item does.
-pub const ENGINE_MENU: [&str; 3] = ["Open One Click 24", "Open logs folder", "Stop all and exit"];
+pub const ENGINE_MENU: [&str; 3] = ["Open Onebox 24", "Open logs folder", "Stop all and exit"];
 
 type WindowProc = extern "system" fn(*mut c_void, u32, usize, isize) -> isize;
 
@@ -347,7 +347,7 @@ mod tests {
 
     #[test]
     fn tray_items_start_with_open() {
-        assert_eq!(ENGINE_MENU, ["Open One Click 24", "Open logs folder", "Stop all and exit"]);
+        assert_eq!(ENGINE_MENU, ["Open Onebox 24", "Open logs folder", "Stop all and exit"]);
     }
 
     #[test]
